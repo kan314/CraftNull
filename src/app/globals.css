@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — docs/04-design-brief.md §2–§4.
+ * --cn-primary can be overridden per shop (white-label, §2.4) by setting the CSS variables
+ * on a wrapping element; everything that uses bg-primary / text-on-primary follows.
+ */
+:root {
+  --cn-primary: #1d4ed8;
+  --cn-primary-hover: #1e40af;
+  --cn-on-primary: #ffffff;
+}
+
+@theme inline {
+  --color-primary: var(--cn-primary);
+  --color-primary-hover: var(--cn-primary-hover);
+  --color-on-primary: var(--cn-on-primary);
+  --color-accent: #0ea5e9;
+  --color-surface: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-line-strong: #cbd5e1;
+  --color-ink: #0f172a;
+  --color-muted: #475569;
+  --color-success: #10b981;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-danger-soft: #fee2e2;
+  --color-danger-ink: #b91c1c;
+  --color-pro-bg: #e0f2fe;
+  --color-pro-ink: #0369a1;
+  --color-amateur-bg: #f1f5f9;
+
+  --font-heading: var(--font-plex-thai), var(--font-sarabun), system-ui, sans-serif;
+  --font-sans: var(--font-sarabun), var(--font-plex-thai), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+}
+
+@layer base {
+  body {
+    background: #ffffff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+  }
+  @media (min-width: 768px) {
+    body {
+      font-size: 16px;
+    }
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+  }
+}
+
+/* Type scale (§3) */
+@utility text-hero {
+    @apply text-[28px] leading-tight font-bold md:text-[36px];
+}
+@utility text-page-title {
+    @apply text-[20px] leading-snug font-bold md:text-[24px];
+}
+@utility text-section {
+    @apply text-[16px] leading-snug font-semibold md:text-[18px];
+}
+@utility text-price {
+    @apply text-[24px] font-bold md:text-[28px];
+}
+@utility text-caption {
+    @apply text-[12px] text-muted md:text-[13px];
+}
+/* Buttons (§4): 44px tall, 8px radius */
+@utility btn {
+    @apply inline-flex h-11 items-center justify-center gap-2 rounded-[8px] px-5 text-[15px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed;
+}
+@utility btn-primary {
+    @apply btn bg-primary text-on-primary hover:bg-primary-hover disabled:bg-line-strong disabled:text-muted;
+}
+@utility btn-secondary {
+    @apply btn border border-line-strong bg-white text-ink hover:bg-surface disabled:text-muted;
+}
+@utility btn-danger {
+    @apply btn bg-danger-soft text-danger-ink hover:bg-[#fecaca];
+}
+@utility btn-sm {
+    @apply h-9 px-3 text-[14px];
+}
+@utility input {
+    @apply h-11 w-full rounded-[8px] border border-line bg-white px-3 text-[15px] text-ink placeholder:text-muted/70 focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none aria-invalid:border-danger;
+}
+@utility label {
+    @apply mb-1 block text-[14px] font-medium text-ink;
+}
+@utility field-error {
+    @apply mt-1 text-[13px] text-danger-ink;
+}
+@utility card {
+    @apply rounded-[12px] border border-line bg-white;
+}
+@utility card-surface {
+    @apply rounded-[12px] bg-surface;
+}
+@utility pill {
+    @apply inline-flex h-9 items-center rounded-full border border-line bg-white px-4 text-[14px] text-ink transition-colors hover:border-line-strong;
+}
+@utility pill-active {
+    @apply border-primary bg-primary text-on-primary hover:border-primary;
+}
+
+textarea.input {
+  height: auto;
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
