@@ -1,0 +1,23 @@
+/* ช่องเลือกไฟล์ — ใช้ธีมเดิม: การ์ดขาว ขอบ #E2E8F0 สีหลัก #1D4ED8 */
+.fpick { position: relative; border: 1px dashed var(--line-2); border-radius: 10px; background: var(--surface); transition: border-color .15s, background .15s; }
+.fpick:hover, .fpick.is-over { border-color: var(--blue); background: var(--blue-soft); }
+.fpick.has-file { border-style: solid; border-color: var(--line); }
+.fpick.has-file:hover { background: var(--surface); border-color: var(--line-2); }
+.fpick:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.fpick.is-off { opacity: .55; pointer-events: none; }
+.fpick.is-busy { pointer-events: none; }
+.fpick-main { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; margin: 0; }
+.fpick.has-file .fpick-main { padding-right: 48px; }
+.fpick-ic { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--mist); color: var(--text-2); overflow: hidden; }
+.fpick:hover .fpick-ic, .fpick.is-over .fpick-ic { color: var(--blue); background: var(--surface); }
+.fpick.has-file .fpick-ic { color: var(--blue); background: var(--blue-soft); }
+.fpick-ic img { width: 100%; height: 100%; object-fit: cover; }
+.fpick-txt { display: grid; gap: 2px; min-width: 0; flex: 1; font-size: 14px; line-height: 1.5; }
+.fpick-txt b { font-weight: 600; color: var(--text); }
+.fpick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fpick-sub { font-size: 12.5px; color: var(--text-3); font-weight: 400; }
+.fpick-btn { flex: none; pointer-events: none; }
+.fpick-x { position: absolute; top: 50%; right: 10px; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text-3); display: grid; place-items: center; cursor: pointer; }
+.fpick-x:hover { color: #B91C1C; border-color: #FECACA; background: #FEF2F2; }
+.fpick.has-file .fpick-btn { display: none; }
+@media (max-width: 480px) { .fpick-btn { display: none; } }

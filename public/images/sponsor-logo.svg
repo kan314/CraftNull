@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 56" width="240" height="56" role="img" aria-label="Sponsor">
+  <!-- โลโก้ตัวอย่าง (ไม่ใช่แบรนด์จริง) — วางไฟล์จริงชื่อ sponsor-logo.png ไว้โฟลเดอร์เดียวกันแล้วระบบใช้ไฟล์นั้นแทนเอง -->
+  <g fill="none" stroke="#64748B" stroke-width="3" stroke-linejoin="round">
+    <path d="M28 6 48 17.5v21L28 50 8 38.5v-21L28 6Z"/>
+    <path d="m8 17.5 20 11.5 20-11.5M28 29v21"/>
+  </g>
+  <text x="62" y="35" font-family="Inter, 'IBM Plex Sans Thai', sans-serif" font-size="22" font-weight="600" fill="#475569" letter-spacing="-0.4">Sponsor Logo</text>
+</svg>

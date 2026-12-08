@@ -1,0 +1,90 @@
+/* Super Admin: หน้าต่างยืนยันรหัส (Sudo) + ป้ายออเดอร์ทดลอง + แถบทดสอบหน้า /quote
+   ใช้ธีมเดิมทั้งหมด (พื้น #F8FAFC การ์ดขาว ขอบ #E2E8F0 ปุ่มหลัก #1D4ED8) — สีม่วงใช้เฉพาะป้าย "ออเดอร์ทดลองระบบ" */
+.modal.sudo-modal { max-width: 440px; }
+.sudo-in { padding: 24px; display: grid; gap: 12px; }
+.sudo-in h2 { font-size: 20px; letter-spacing: -.01em; }
+.sudo-in p { margin: 0; font-size: 14px; color: var(--text-3); line-height: 1.65; }
+.sudo-ic { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); }
+.sudo-acts { display: flex; gap: 8px; justify-content: flex-end; }
+.sudo-in small { font-size: 12.5px; }
+
+/* ป้ายออเดอร์ทดลองระบบ (คิวร้าน / คำสั่งซื้อของฉัน / คอนโซล) */
+.badge-test { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  background: #F3E8FF; color: #6D28D9; border: 1px solid #DDD6FE; line-height: 1.4; }
+.badge-test::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #7C3AED; flex: none; }
+tr.is-test > td:first-child { box-shadow: inset 3px 0 0 #7C3AED; }
+
+/* แถบทดสอบของ Super Admin เหนือสรุปราคา */
+.adm-bar { border: 1px dashed var(--line-2); border-radius: var(--r-card); background: var(--surface); padding: 14px; display: grid; gap: 10px; margin-bottom: 14px; }
+.adm-bar-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.adm-bar-h b { font-size: 14px; }
+.adm-bar-h .badge-test { font-size: 11.5px; }
+.adm-opts { display: grid; gap: 6px; }
+.adm-opt { display: flex; align-items: flex-start; gap: 8px; font-size: 13.5px; line-height: 1.5; cursor: pointer; }
+.adm-opt input { margin-top: 3px; accent-color: var(--blue); }
+.adm-bar select.input { height: 38px; font-size: 13.5px; }
+.adm-bar .btn { width: 100%; }
+.adm-note { font-size: 12.5px; color: var(--text-3); margin: 0; line-height: 1.6; }
+.adm-done { font-size: 13px; padding: 10px 12px; border-radius: 8px; background: var(--mist); display: grid; gap: 4px; }
+.adm-done a { color: var(--blue); font-weight: 600; }
+
+/* /admin/database (ใช้โครงหน้าเดียวกับ /admin/db ใน admin-db.css) */
+.pg-adb .adm-sudo { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--blue); background: var(--blue-soft); padding: 3px 10px; border-radius: 999px; }
+.pg-adb .adm-sudo.is-off { color: var(--text-3); background: var(--mist); }
+.pg-adb .adm-tlabel { display: block; font-size: 11.5px; color: var(--text-3); margin-top: 1px; }
+.pg-adb .is-on .adm-tlabel { color: var(--blue); }
+.pg-adb .adm-tools { display: grid; grid-template-columns: minmax(180px, 1fr) 170px 160px max-content; gap: 8px; align-items: center; }
+.pg-adb .adm-tools .input { height: 38px; font-size: 13.5px; }
+.pg-adb .adm-live { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-2); white-space: nowrap; }
+.pg-adb .adm-live input { accent-color: var(--blue); }
+.pg-adb .adm-edit-btn { height: 26px; padding: 0 10px; font-size: 12px; font-family: var(--f-body); }
+/* ป้าย "อ่านอย่างเดียว" ในแถบหัวตาราง: ชิดชื่อตาราง ไม่ลอยกลาง */
+.pg-adb .adb-bar .adb-ro { margin-left: 0; }
+@media (max-width: 900px) { .pg-adb .adm-tools { grid-template-columns: 1fr 1fr; } }
+
+.modal.adm-edit { max-width: 760px; }
+.adm-edit-in { padding: 22px 24px; display: grid; gap: 14px; max-height: calc(100vh - 64px); overflow: auto; }
+.adm-edit-in h2 { font-size: 18px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; }
+.adm-pk { font-size: 13px; color: var(--text-3); font-weight: 500; }
+.adm-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.adm-field label { font-size: 13px; }
+.adm-field small { color: var(--text-3); font-size: 11.5px; font-weight: 400; }
+.adm-field .input { height: 38px; font-size: 13.5px; }
+.adm-field textarea.input { height: auto; min-height: 70px; font-size: 12.5px; }
+.adm-field.is-ro .input { background: var(--mist); color: var(--text-3); }
+.adm-field.is-changed .input { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.adm-null { display: flex !important; align-items: center; gap: 6px; font-size: 12px !important; color: var(--text-3); font-weight: 400 !important; }
+.adm-edit-foot { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; position: sticky; bottom: -22px; background: var(--surface); padding: 12px 0; border-top: 1px solid var(--line); }
+.adm-edit-foot .muted { margin-right: auto; font-size: 13px; }
+.adm-field.cat-wide { grid-column: 1 / -1; }
+/* ช่องใส่ป้าย (pill) ของแคตตาล็อก */
+.cat-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 38px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.cat-tags:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px var(--blue-soft); }
+.cat-tags input { flex: 1; min-width: 120px; border: 0; outline: 0; font: inherit; font-size: 13.5px; background: none; }
+.cat-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 10px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 12.5px; }
+.cat-pill button { border: 0; background: none; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; border-radius: 999px; }
+.cat-pill button:hover { background: rgba(29, 78, 216, .12); }
+@media (max-width: 640px) { .adm-fields { grid-template-columns: 1fr; } }
+/* แท็บโหมดของคอนโซล: แก้ไขข้อมูล / ทุกตาราง / เขียน SQL */
+.pg-adb .adb-tabs.adm-modes { grid-template-columns: repeat(2, 1fr); }
+.pg-adb .adb-tabs.adm-modes button { font-size: 12.5px; padding: 7px 2px; }
+
+/* ปุ่มย่อ/ปิดกล่องทดสอบ + ปุ่มลอยเรียกคืน (สีเทาตามธีม slate) */
+.adm-bar-tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.adm-bar-tools .badge-test { margin-right: 4px; }
+.adm-ic { display: inline-grid; place-items: center; padding: 4px; border: 0; border-radius: 6px; background: transparent; color: #94A3B8; cursor: pointer; transition: color .15s, background .15s; }
+.adm-ic:hover { color: #334155; background: #F1F5F9; }
+.adm-ic:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.adm-bar.is-collapsed { padding: 8px 10px 8px 14px; gap: 6px; }
+.adm-bar .btn.adm-quick { width: auto; height: 28px; padding: 0 10px; font-size: 12.5px; margin-right: 2px; }
+.adm-pill { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border: 0; border-radius: 999px; background: rgba(15, 23, 42, .9); color: #fff; font: inherit; font-size: 12px; font-weight: 500;
+  box-shadow: 0 10px 15px -3px rgba(15, 23, 42, .2), 0 4px 6px -4px rgba(15, 23, 42, .2); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); cursor: pointer; transition: background .15s; }
+.adm-pill:hover { background: #1E293B; }
+.adm-pill:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* ย่อแล้วต้องเหลือบรรทัดเดียว: ไม่ตัดขึ้นบรรทัดใหม่ ชื่อกล่องยาวเกินให้ตัดเป็น … */
+.adm-bar.is-collapsed .adm-bar-h { flex-wrap: nowrap; }
+.adm-bar.is-collapsed .adm-bar-h b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-bar.is-collapsed .adm-bar-tools { flex: none; }
+.adm-bar.is-collapsed .badge-test { white-space: nowrap; }
+.pg-quote .panel-in > .adm-bar { margin-bottom: 0; }

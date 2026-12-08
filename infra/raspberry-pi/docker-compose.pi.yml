@@ -1,0 +1,52 @@
+# =============================================================================
+# CraftNull — โหนด 1: Raspberry Pi 5 (หน้าบ้าน) = เว็บ + ทางเข้า Cloudflare
+# -----------------------------------------------------------------------------
+#   web          หน้าเว็บ + API (Node, ARM64) → ฐานข้อมูล / ไฟล์ / AI อยู่ที่ PC ลำปาง ผ่าน Tailscale
+#   cloudflared  ทางเข้าเดียวจากอินเทอร์เน็ต → http://web:3000 (ไม่ต้องเปิดพอร์ตบนเราเตอร์)
+#   (นอก Docker) scripts/pi-pull-backup.sh ดึงสำรองฐานข้อมูลตี 3 / scripts/pc-watchdog.sh เฝ้า PC ทุก 2 นาที
+#
+# [RULE] ที่อยู่เครื่องหลังบ้านมาจาก .env.pi เท่านั้น — ย้ายไปคลาวด์ (Neon/Supabase + R2) = แก้ .env.pi แล้ว up ใหม่
+# [RULE] PC ดับ → เว็บยังเปิดได้ หน้า /quote ขึ้นแถบแจ้ง และ API ตอบ 503 ภาษาไทย (server/outage.js) ไม่ล่มตาม
+#
+# ใช้งาน (บน Pi, ที่โฟลเดอร์ infra/raspberry-pi):
+#   cp .env.pi.example .env.pi   → กรอกค่า (chmod 600 .env.pi)
+#   docker compose --env-file .env.pi -f docker-compose.pi.yml up -d --build
+# =============================================================================
+name: craftnull-pi
+
+services:
+  web:
+    build:
+      context: ../..
+      args:
+        VITE_LINE_OA_ID: ${VITE_LINE_OA_ID:-}
+    image: craftnull-web:latest
+    platform: linux/arm64
+    env_file: .env.pi
+    environment:
+      PORT: "3000"
+      NODE_ENV: production
+      # Pi ไม่มีดิสก์เก็บไฟล์งาน — ส่งทุกไฟล์ไปบริการไฟล์บน PC (เปลี่ยนเป็น s3 ใน .env.pi เมื่อย้ายไป R2)
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-remote}
+      BACKUP_DIR: /srv/craftnull/backups
+    volumes:
+      # ไฟล์สำรองฐานข้อมูล (ปุ่ม Backup Now + scripts/pi-pull-backup.sh ใช้ที่เดียวกัน) — chown 1000:1000
+      - /srv/craftnull/backups:/srv/craftnull/backups
+    # web ต้องมองเห็น IP Tailscale ของ PC: คอนเทนเนอร์ออกเน็ตผ่านเครื่อง Pi ซึ่งมี tailscale0 อยู่แล้ว
+    networks: [frontend]
+    mem_limit: 3g
+    restart: unless-stopped
+    # ไม่มี ports: — คนภายนอกเข้าได้ทาง cloudflared เท่านั้น
+    # (ทดสอบในบ้านชั่วคราว: เปิดบรรทัดล่าง แล้วปิดคืนก่อนใช้งานจริง)
+    # ports: ["127.0.0.1:3000:3000"]
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?ตั้ง CLOUDFLARE_TUNNEL_TOKEN ใน .env.pi ก่อน}
+    # Cloudflare Zero Trust › Tunnels › Public Hostname: Service = http://web:3000
+    depends_on: [web]
+    networks: [frontend]
+    restart: unless-stopped
+
+networks:
+  frontend: {}

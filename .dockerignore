@@ -1,0 +1,16 @@
+# ห้ามส่งความลับและไฟล์ใหญ่เข้า build context
+.env
+.env.*
+!.env.example
+node_modules
+dist
+server/data
+ai-service
+docs
+.git
+.claude
+*.log
+backups
+# ไฟล์ค่าลับของแบบ 2 เครื่อง (infra/*/.env.pc, .env.pi)
+**/.env.pc
+**/.env.pi

@@ -1,0 +1,89 @@
+/* =============================================================================
+   admin-db.css — สไตล์หน้า /admin/db (ส่องฐานข้อมูล)
+   -----------------------------------------------------------------------------
+   ใช้ธีมเดิมของเว็บ: พื้น #F8FAFC, การ์ดขาว ขอบ 1px #E2E8F0, สีหลัก #1D4ED8
+   แถบซ้าย = รายชื่อตาราง / ขวา = ตารางข้อมูลที่เลื่อนซ้าย-ขวาได้
+   ============================================================================= */
+body:has(.pg-adb) { background: var(--paper); }
+.pg-adb { min-height: 100vh; display: flex; flex-direction: column; }
+.pg-adb .adb-top { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+.pg-adb .adb-brand { font-weight: 700; font-size: 17px; color: var(--text); text-decoration: none; margin-right: 8px; }
+.pg-adb .adb-brand b { color: var(--text-3); font-weight: 700; }
+.pg-adb .adb-top h1 { font-size: 17px; font-weight: 600; }
+.pg-adb .adb-kind { font-size: 12.5px; color: var(--text-2); background: var(--mist); padding: 2px 8px; border-radius: 6px; }
+.pg-adb .adb-ro { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--blue); background: var(--blue-soft); padding: 3px 10px; border-radius: 999px; }
+/* แคตตาล็อกกลางที่แก้ได้ (ต้องยืนยัน Sudo) — โทนเขียว emerald-50 / emerald-700 */
+.pg-adb .adb-ro.adb-sudo-ok { color: #047857; background: #ECFDF5; box-shadow: inset 0 0 0 1px #A7F3D0; }
+
+.pg-adb .adb-body { flex: 1; display: grid; grid-template-columns: 260px minmax(0, 1fr); }
+.pg-adb .adb-side { border-right: 1px solid var(--line); background: var(--surface); padding: 14px 10px; }
+.pg-adb .adb-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--mist); border-radius: 10px; margin-bottom: 12px; }
+.pg-adb .adb-tabs button { border: 0; background: none; padding: 7px 6px; border-radius: 7px; font: inherit; font-size: 13.5px; color: var(--text-2); cursor: pointer; }
+.pg-adb .adb-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
+.pg-adb .adb-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pg-adb .adb-side li button { width: 100%; display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 10px; border: 0; border-radius: 8px; background: none; font-size: 13.5px; color: var(--text); cursor: pointer; text-align: left; }
+.pg-adb .adb-side li button:hover { background: var(--mist); }
+.pg-adb .adb-side li button.is-on { background: var(--blue-soft); color: var(--blue); }
+.pg-adb .adb-count { font-size: 12px; color: var(--text-3); }
+.pg-adb .is-on .adb-count { color: var(--blue); }
+
+.pg-adb .adb-main { padding: 20px 24px 48px; min-width: 0; display: grid; gap: 14px; align-content: start; }
+.pg-adb .adb-hint { padding: 22px; max-width: 640px; display: grid; gap: 8px; }
+.pg-adb .adb-hint h2 { font-size: 17px; }
+.pg-adb .adb-hint p { font-size: 14px; color: var(--text-2); line-height: 1.65; }
+.pg-adb .adb-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pg-adb .adb-bar h2 { font-size: 18px; font-weight: 600; }
+.pg-adb .adb-meta { font-size: 12.5px; color: var(--text-2); }
+.pg-adb .adb-pager { margin-left: auto; display: flex; gap: 6px; }
+.pg-adb .adb-empty { font-size: 14px; color: var(--text-3); padding: 8px 2px; }
+.pg-adb .adb-alert { padding: 12px 14px; border-radius: 10px; background: var(--err-soft); color: var(--err-ink); font-size: 14px; }
+
+/* ตารางข้อมูล: หัวตารางติดด้านบน เลื่อนซ้าย-ขวาได้ ตัวเลขชิดขวา ค่า NULL สีจาง */
+.pg-adb .adb-grid-wrap { overflow: auto; max-height: calc(100vh - 190px); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.pg-adb .adb-grid { border-collapse: collapse; font-family: var(--f-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; width: max-content; min-width: 100%; }
+.pg-adb .adb-grid th { position: sticky; top: 0; background: var(--mist); text-align: left; font-weight: 600; color: var(--text); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pg-adb .adb-grid td { padding: 7px 12px; border-bottom: 1px solid var(--line); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.pg-adb .adb-grid tr:last-child td { border-bottom: 0; }
+.pg-adb .adb-grid tbody tr:hover td { background: #F8FAFC; }
+.pg-adb .adb-grid td.is-num { text-align: right; }
+.pg-adb .adb-grid td.is-null { color: var(--text-3); font-style: italic; }
+
+/* โหมดเขียน SQL */
+.pg-adb .adb-sql { padding: 16px; display: grid; gap: 10px; }
+.pg-adb .adb-sql label { font-size: 14px; font-weight: 600; }
+.pg-adb .adb-sql textarea { font-size: 13.5px; line-height: 1.6; resize: vertical; min-height: 110px; }
+.pg-adb .adb-sql-foot { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.pg-adb .adb-examples { display: flex; gap: 6px; flex-wrap: wrap; }
+.pg-adb .adb-chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12.5px; color: var(--text-2); cursor: pointer; }
+.pg-adb .adb-chip:hover { border-color: var(--blue); color: var(--blue); }
+.pg-adb kbd { font-family: var(--f-mono); font-size: 11px; opacity: .75; margin-left: 6px; }
+
+/* แถบสถานะฐานข้อมูล (AdbStatus) */
+.pg-adb .adb-status { margin: 14px 24px 0; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; }
+.pg-adb .adb-st-conn, .pg-adb .adb-st-backup { display: grid; gap: 2px; min-width: 0; font-size: 13.5px; }
+.pg-adb .adb-st-conn strong { font-size: 15px; font-weight: 600; color: var(--text); word-break: break-all; }
+.pg-adb .adb-st-label { font-size: 12px; color: var(--text-3); }
+.pg-adb .adb-st-sub { font-size: 12px; color: var(--text-2); }
+.pg-adb .adb-st-counts { display: flex; gap: 22px; margin: 0; }
+.pg-adb .adb-st-counts dt { font-size: 12px; color: var(--text-3); }
+.pg-adb .adb-st-counts dd { margin: 0; font-size: 20px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+.pg-adb .adb-st-link { border: 0; background: none; padding: 0 0 0 8px; font: inherit; font-size: 12.5px; color: var(--blue); cursor: pointer; }
+.pg-adb .adb-st-link:hover { text-decoration: underline; }
+.pg-adb .adb-status > .btn { margin-left: auto; }
+.pg-adb .adb-st-warn { flex-basis: 100%; margin: 0; padding: 9px 12px; border-radius: 8px; background: var(--amber-soft); color: #92400E; font-size: 13px; line-height: 1.65; }
+
+/* หน้ากรอกรหัสผู้ดูแล */
+.pg-adb .adb-gate { max-width: 460px; margin: 80px auto; padding: 28px; display: grid; gap: 14px; }
+.pg-adb .adb-gate h1 { font-size: 24px; }
+.pg-adb .adb-token { display: grid; gap: 8px; }
+.pg-adb .adb-token label { font-size: 14px; font-weight: 600; }
+.pg-adb .adb-back { font-size: 14px; color: var(--blue); }
+
+@media (max-width: 800px) {
+  .pg-adb .adb-body { grid-template-columns: 1fr; }
+  .pg-adb .adb-side { border-right: 0; border-bottom: 1px solid var(--line); }
+  .pg-adb .adb-side ul { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+  .pg-adb .adb-main { padding: 16px; }
+  .pg-adb .adb-status { margin: 12px 16px 0; }
+  .pg-adb .adb-status > .btn { margin-left: 0; }
+}

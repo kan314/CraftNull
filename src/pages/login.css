@@ -1,0 +1,53 @@
+/* =============================================================================
+   login.css — สไตล์หน้าเข้าสู่ระบบ
+   -----------------------------------------------------------------------------
+   กล่องกลางจอ: ปุ่ม Google/Facebook ฟอร์มอีเมล/เบอร์ และปุ่มบัญชีตัวอย่าง
+   ============================================================================= */
+.pg-login { background: var(--mist); min-height: calc(100vh - 64px); }
+.pg-login .lg { max-width: 460px; padding-top: 56px; padding-bottom: 72px; }
+.pg-login .lg-box { padding: 32px; display: grid; gap: 18px; }
+.pg-login h1 { font-size: 30px; }
+.pg-login .lg-box > .muted { margin-top: -10px; font-size: 15px; }
+.pg-login .lg-tabs { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; gap: 4px; background: var(--mist); border-radius: 10px; }
+.pg-login .lg-tabs button { height: 38px; border: 0; border-radius: 7px; background: transparent; font-weight: 600; font-size: 14.5px; color: var(--text-2); cursor: pointer; }
+.pg-login .lg-tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(15, 23, 42, .08); }
+.pg-login .lg-tabs button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.pg-login .lg-form { display: grid; gap: 14px; }
+.pg-login .lg-form .btn { width: 100%; margin-top: 4px; }
+.pg-login .lg-or { display: flex; align-items: center; gap: 12px; color: var(--text-3); font-size: 13px; }
+.pg-login .lg-or::before, .pg-login .lg-or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.pg-login .lg-demos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pg-login .lg-demos .btn { width: 100%; }
+.pg-login .lg-note { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-2); }
+.pg-login .lg-note svg { color: var(--ok); flex: none; }
+.pg-login .lg-shop { text-align: center; margin-top: 20px; font-size: 14.5px; }
+.pg-login .lg-shop a { color: var(--blue); font-weight: 600; }
+@media (max-width: 520px) { .pg-login .lg { padding-top: 28px; } .pg-login .lg-box { padding: 22px; } }
+
+html[data-theme="cyber"] .pg-login { background: var(--paper); }
+html[data-theme="cyber"] .pg-login .lg-tabs { background: var(--mist); border: 1px solid var(--line); border-radius: 0; }
+html[data-theme="cyber"] .pg-login .lg-tabs button { border-radius: 0; }
+html[data-theme="cyber"] .pg-login .lg-tabs button[aria-selected="true"] { background: var(--blue); color: var(--on-primary); box-shadow: none; }
+
+/* sign in with Google / Facebook */
+.pg-login .lg-social { display: grid; gap: 10px; }
+.pg-login .lg-sso { display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; width: 100%; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); font: inherit; font-size: 15px; font-weight: 600; color: var(--text); cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s; }
+.pg-login .lg-sso:hover { background: var(--paper); border-color: #94A3B8; box-shadow: var(--sh-1); }
+.pg-login .lg-sso:active { transform: scale(.99); }
+.pg-login .lg-sso:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.pg-login .lg-sso svg { flex: none; }
+.pg-login .lg-alert { margin: 0; padding: 10px 14px; border-radius: 8px; background: #FEF3C7; color: #92400E; font-size: 14px; line-height: 1.55; }
+html[data-theme="cyber"] .pg-login .lg-sso { border-radius: 0; }
+html[data-theme="cyber"] .pg-login .lg-alert { border-radius: 0; background: rgba(245,165,36,.12); color: var(--amber); }
+
+/* ลืมรหัสผ่าน: ลิงก์ข้างป้าย "รหัสผ่าน" + หน้า /forgot-password และ /reset-password */
+.pg-login .lg-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pg-login .lg-forgot { font-size: 13.5px; font-weight: 500; color: var(--blue); }
+.pg-login .lg-forgot:hover { text-decoration: underline; }
+.pg-login .lg-forgot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
+.pg-login .lg-done { margin: 0; padding: 14px 16px; border-radius: 8px; background: #ECFDF5; color: #065F46; font-size: 14.5px; line-height: 1.65; }
+.pg-login .lg-back { font-size: 14.5px; color: var(--blue); font-weight: 600; justify-self: start; }
+.pg-login .lg-hint { font-size: 13.5px; color: var(--text-2); line-height: 1.65; margin: 0; }
+html[data-theme="cyber"] .pg-login .lg-done { border-radius: 0; background: rgba(16,185,129,.12); color: var(--ok); }
+.pg-login .lg-relink { border: 0; background: none; padding: 0 0 0 4px; font: inherit; color: var(--blue); font-weight: 600; cursor: pointer; }
+.pg-login .lg-relink:hover { text-decoration: underline; }

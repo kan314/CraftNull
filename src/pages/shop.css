@@ -1,0 +1,135 @@
+/* =============================================================================
+   shop.css — สไตล์หน้าโปรไฟล์ร้าน
+   -----------------------------------------------------------------------------
+   หัวร้าน (โลโก้ สถิติ เครื่องพิมพ์) และแกลเลอรีผลงานของร้าน
+   ============================================================================= */
+/* scoped styles for the shop page */
+.pg-shop { --brand: var(--blue); }
+.pg-shop .wl-note { background: var(--ink); color: rgba(255,255,255,.8); font-size: 13.5px; padding: 8px 0; text-align: center; }
+.pg-shop .wl-note a { color: #fff; }
+.pg-shop .sh-head { display: flex; gap: 24px; align-items: flex-start; margin-top: -48px; flex-wrap: wrap; position: relative; }
+.pg-shop .sh-id { flex: 1; min-width: 240px; padding-top: 60px; }
+.pg-shop .sh-cta { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 64px; }
+.pg-shop .sh-bio { margin: 10px 0 0; max-width: 62ch; font-size: 15px; line-height: 1.65; color: var(--text-2); }
+.pg-shop .sh-id h1 { font-size: clamp(26px, 3vw, 34px); }
+.pg-shop .sh-meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: 14.5px; color: var(--text-2); }
+html:not([data-theme="cyber"]) .pg-shop .sh-head .btn-primary { background: var(--brand); border-color: var(--brand); }
+html:not([data-theme="cyber"]) .pg-shop .sh-head .btn-primary:hover { background: color-mix(in srgb, var(--brand) 85%, #000); }
+.pg-shop .sh-tabs { display: flex; gap: 4px; margin-top: 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.pg-shop .sh-tabs button { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 12px 14px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--text-3); border-bottom: 2px solid transparent; margin-bottom: -1px; cursor: pointer; }
+.pg-shop .sh-tabs button:hover { color: var(--text); }
+.pg-shop .sh-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--brand); }
+.pg-shop .sh-tabs button:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 6px 6px 0 0; }
+.pg-shop .sh-tabs .mono { font-size: 12px; padding: 1px 7px; border-radius: 999px; background: var(--mist); color: var(--text-2); font-weight: 500; }
+.pg-shop .sh-body { display: grid; grid-template-columns: minmax(0, 65fr) minmax(0, 35fr); gap: 40px; padding: 28px 0 88px; }
+.pg-shop .sh-body h2 { font-size: 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px; }
+.pg-shop .sh-body section > h2::before, .pg-shop .sh-sec-head h2::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: var(--brand); flex: none; }
+.pg-shop .sh-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+.pg-shop .sh-sec-head h2 { margin: 0; }
+.pg-shop .sh-empty { display: flex; gap: 18px; align-items: flex-start; padding: 24px; border: 1px dashed var(--line-2); border-radius: var(--r-card); background: var(--surface); color: var(--brand); }
+.pg-shop .sh-empty svg { flex: none; padding: 10px; width: 64px; height: 64px; border-radius: 14px; background: color-mix(in srgb, var(--brand) 8%, #fff); }
+.pg-shop .sh-empty h3 { font-size: 16px; color: var(--text); margin: 4px 0 4px; }
+.pg-shop .sh-empty p { font-size: 14px; color: var(--text-2); margin: 0 0 12px; max-width: 52ch; line-height: 1.65; }
+html:not([data-theme="cyber"]) .pg-shop .sh-empty .btn-primary { background: var(--brand); border-color: var(--brand); }
+.pg-shop .sh-loc.is-preview { cursor: default; text-decoration-style: dashed; opacity: .75; }
+.pg-shop .sh-body .masonry { columns: 3 200px; }
+.pg-shop .info { position: sticky; top: 88px; align-self: start; padding: 24px; display: grid; gap: 22px; background: var(--surface); border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15,23,42,.05), 0 1px 3px rgba(15,23,42,.04); }
+.pg-shop .info h3 { font-size: 15px; margin-bottom: 8px; }
+.pg-shop .spec-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+.pg-shop .spec-table td { padding: 7px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.pg-shop .spec-table td:first-child { color: var(--text-2); width: 42%; }
+.pg-shop .mat-group { display: grid; gap: 8px; }
+.pg-shop .mat-line { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.pg-shop .mat-line .t { width: 46px; font-family: var(--f-mono); font-size: 12.5px; color: var(--text-2); }
+.pg-shop .dots { display: flex; gap: 6px; flex-wrap: wrap; }
+.pg-shop .dot { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(15,23,42,.15); position: relative; }
+.pg-shop .dot.out::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1.5px; background: var(--err); transform: rotate(45deg); }
+.pg-shop .trust { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pg-shop .trust div { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--text-2); }
+.pg-shop .trust b { display: block; font-family: var(--f-mono); font-size: 22px; color: var(--text); }
+.pg-shop .clients { list-style: none; display: grid; gap: 0; }
+.pg-shop .clients li { display: grid; grid-template-columns: 1fr auto; column-gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.pg-shop .clients li span { color: var(--text-2); font-size: 12.5px; text-align: right; }
+.pg-shop .clients li .w { grid-column: 1 / -1; text-align: left; }
+.pg-shop .closed-box { border: 1px solid var(--line); border-radius: var(--r-card); padding: 20px; margin-top: 16px; }
+.pg-shop .powered { text-align: center; padding: 24px; font-size: 13px; color: var(--text-3); border-top: 1px solid var(--line); }
+@media (max-width: 900px) {
+.pg-shop .sh-body { grid-template-columns: 1fr; }
+.pg-shop .info { position: static; }
+.pg-shop .sh-cta { margin-top: 0; width: 100%; }
+}
+
+/* ที่ตั้งร้าน: กดได้ เปิดแผนที่ */
+.pg-shop .sh-loc { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.pg-shop .sh-loc:hover { color: #1D4ED8; text-decoration-style: solid; }
+/* คิวงานของร้าน */
+.pg-shop .sh-queue { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.pg-shop .sh-queue .sq-meta { margin: 6px 0 0; font-size: 13px; color: var(--text-3); }
+.pg-shop .sh-queue .qtable { display: block; overflow-x: auto; }
+/* แผนที่ Google Maps */
+.map-wrap { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 42, .45); }
+.map-box { width: min(720px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; outline: none; }
+.map-box header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.map-box header div { display: grid; gap: 2px; }
+.map-box header span { display: inline-flex; align-items: center; gap: 4px; font-size: 13.5px; color: var(--text-2); }
+.map-box header button { border: 0; background: none; font-size: 22px; line-height: 1; color: var(--text-3); cursor: pointer; }
+.map-box iframe { display: block; width: 100%; height: min(420px, 60vh); border: 0; }
+.map-box footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; font-size: 13px; }
+.pg-shop .sh-body > *, .pg-shop .info > * { min-width: 0; }   /* ตารางคิวเลื่อนในกรอบ ไม่ดันทั้งหน้า */
+.pg-shop .sh-queue .qtable th, .pg-shop .sh-queue .qtable td { padding-left: 4px; padding-right: 4px; }
+
+/* ── ดาว / รีวิวจากลูกค้า ── */
+.pg-shop .stars { display: inline-flex; gap: 1px; vertical-align: -2px; }
+.pg-shop .stars i { position: relative; width: var(--s); height: var(--s); background: var(--line-2); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+.pg-shop .stars em { position: absolute; inset: 0 auto 0 0; background: #F59E0B; }
+.pg-shop .sh-rate { display: inline-flex; align-items: center; gap: 4px; }
+.pg-shop .sh-rate b { color: var(--text); }
+.pg-shop .sh-rate.is-new { color: var(--text-3); font-size: 13.5px; }
+.pg-shop .trust div { min-width: 0; }
+.pg-shop .rv-sum { display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+.pg-shop .rv-big { display: grid; justify-items: center; gap: 4px; font-size: 12.5px; color: var(--text-2); text-align: center; max-width: 150px; }
+.pg-shop .rv-big b { font-size: 40px; line-height: 1; color: var(--text); }
+.pg-shop .rv-dist, .pg-shop .rv-asp { list-style: none; display: grid; gap: 4px; font-size: 13px; color: var(--text-2); }
+.pg-shop .rv-dist li { display: grid; grid-template-columns: 44px 1fr 24px; gap: 8px; align-items: center; }
+.pg-shop .rv-dist i { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.pg-shop .rv-dist em { display: block; height: 100%; background: #F59E0B; }
+.pg-shop .rv-asp li { display: flex; justify-content: space-between; gap: 14px; }
+.pg-shop .rv-asp b { color: var(--text); }
+.pg-shop .rv-list { list-style: none; display: grid; margin-top: 8px; }
+.pg-shop .rv-list li { padding: 16px 0; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+.pg-shop .rv-list header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+.pg-shop .rv-list time { color: var(--text-3); font-size: 12.5px; }
+.pg-shop .rv-mat { font-family: var(--f-mono); font-size: 11.5px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 6px; color: var(--text-2); }
+.pg-shop .rv-asp-line { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--text-2); }
+.pg-shop .rv-list p { font-size: 15px; margin: 0; }
+.pg-shop .rv-pics { display: flex; gap: 8px; }
+.pg-shop .rv-pics button { padding: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; width: 76px; height: 76px; cursor: zoom-in; background: var(--surface); }
+.pg-shop .rv-pics img { width: 100%; height: 100%; object-fit: cover; }
+.pg-shop .rv-zoom { max-width: min(90vw, 900px); max-height: 85vh; border-radius: 12px; }
+@media (max-width: 720px) { .pg-shop .rv-sum { grid-template-columns: 1fr; } }
+html[data-theme="cyber"] .pg-shop :is(.rv-sum, .rv-pics button) { border-radius: 0; }
+
+/* เครื่องพิมพ์ของร้าน (สเปกจาก printer_catalog) */
+.pg-shop .info h3 .sh-count { font-weight: 400; font-size: 12.5px; color: var(--text-3); margin-left: 4px; }
+.pg-shop .sh-machines { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.pg-shop .sh-machines li { padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); display: grid; gap: 2px; }
+.pg-shop .sh-machines .smn { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; }
+.pg-shop .sh-machines .smn b { font-weight: 600; }
+.pg-shop .sh-machines .sm-n { font-size: 12px; color: var(--text-3); }
+.pg-shop .sh-machines .sm-tag { margin-left: auto; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--text-2); }
+.pg-shop .sh-machines .sm-tag.is-on { background: #EEF2FF; border-color: transparent; color: var(--brand, var(--blue)); }
+.pg-shop .sh-machines .smd { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+
+/* ---------- แท็บ "เกี่ยวกับเรา" (src/components/shop/ShopAbout.jsx) ---------- */
+.pg-shop .sh-about { display: grid; gap: 22px; }
+.pg-shop .sh-about .sh-sec-head { margin-bottom: 0; }
+.pg-shop .sa-block { display: grid; gap: 8px; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface); }
+.pg-shop .sa-block h3 { font-size: 15px; margin: 0; display: flex; align-items: baseline; gap: 8px; }
+.pg-shop .sa-text { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--text-2); white-space: pre-line; max-width: 72ch; }
+.pg-shop .sa-exp { margin: 0; font-size: 14.5px; font-weight: 600; color: var(--text); }
+.pg-shop .sa-empty { margin: 0; line-height: 1.65; }
+.pg-shop .sa-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-shop .sa-tags li { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--text); }
+.pg-shop .sa-mtable { width: 100%; }
+.pg-shop .sa-mtable th { text-align: left; font-size: 12.5px; font-weight: 500; color: var(--text-3); }
+.pg-shop .sa-mtable .sm-n { font-size: 12px; color: var(--text-3); }

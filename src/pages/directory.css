@@ -1,0 +1,29 @@
+/* หน้ารวมร้านตามจังหวัด / วัสดุ (ShopsDirectory.jsx) — ธีมเดิม: พื้น #F8FAFC การ์ดขาว ขอบ --line น้ำเงินหลัก --blue */
+.pg-dir { padding-top: 32px; padding-bottom: 96px; max-width: 960px; }
+.pg-dir h1 { font-size: clamp(26px, 3.4vw, 34px); letter-spacing: -0.02em; margin: 8px 0 10px; }
+.pg-dir .dir-crumb { font-size: 13px; color: var(--text-2); }
+.pg-dir .dir-crumb a { color: var(--text-2); }
+.pg-dir .dir-lede { max-width: 70ch; font-size: 15.5px; line-height: 1.65; color: var(--text-2); margin: 0; }
+.pg-dir .dir-intro { max-width: 70ch; font-size: 14px; line-height: 1.65; }
+.pg-dir .dir-cta { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 8px; }
+.pg-dir .dir-h { font-size: 18px; margin: 36px 0 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.pg-dir .dir-h small { font-size: 12.5px; font-weight: 400; }
+.pg-dir .dir-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.pg-dir .dir-shop a { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; color: inherit; text-decoration: none; }
+.pg-dir .dir-shop a:hover { border-color: var(--blue); }
+.pg-dir .dir-shop a:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.pg-dir .dir-main { display: grid; gap: 6px; min-width: 0; }
+.pg-dir .dir-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pg-dir .dir-top b { font-size: 15.5px; }
+.pg-dir .dir-tier, .pg-dir .dir-new { padding: 0 7px; border-radius: 6px; font-size: 11.5px; font-weight: 600; }
+.pg-dir .dir-tier { border: 1px solid var(--line-2); color: var(--text-2); }
+.pg-dir .dir-new { background: #EFF6FF; color: var(--blue); }
+.pg-dir .dir-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); }
+.pg-dir .dir-q.is-free { color: #15803D; font-weight: 600; }
+.pg-dir .dir-mats { display: flex; flex-wrap: wrap; gap: 6px; }
+.pg-dir .dir-mats span { padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; color: var(--text-2); }
+.pg-dir .dir-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.pg-dir .dir-links a { padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 13.5px; color: var(--text); text-decoration: none; }
+.pg-dir .dir-links a:hover { border-color: var(--blue); color: var(--blue); }
+/* HTML ที่เซิร์ฟเวอร์ใส่ไว้ให้ Google (React แทนที่ภายหลัง) */
+.seo-pre { padding-top: 32px; padding-bottom: 64px; font-family: var(--f-body, inherit); line-height: 1.65; }

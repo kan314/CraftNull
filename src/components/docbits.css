@@ -1,0 +1,59 @@
+/* เอกสารทางบัญชี (DocBits.jsx) — ใช้สี/ฟอนต์ของธีมเดิมทั้งหมด */
+.qd-row { display: flex; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+.qd-btn { gap: 6px; font-size: 13.5px; min-height: 32px; box-shadow: none; }
+.qd-btn:hover { transform: none; box-shadow: none; }
+.qd-btn:disabled { opacity: 1; color: var(--text-3); background: var(--mist); border-color: var(--line); cursor: not-allowed; }
+.qd-hint { font-size: 12px; color: var(--text-3); }
+.qd-tipwrap { position: relative; display: inline-flex; }
+.qd-tip { position: absolute; bottom: calc(100% + 8px); left: 0; width: max-content; max-width: 260px; padding: 7px 10px; border-radius: 8px;
+  background: var(--ink); color: #fff; font-size: 12px; line-height: 1.5; opacity: 0; pointer-events: none; transform: translateY(4px); transition: opacity .15s, transform .15s; z-index: 10; }
+.qd-tipwrap:hover .qd-tip, .qd-tipwrap:focus-within .qd-tip { opacity: 1; transform: none; }
+
+.qd-modal { max-width: 440px; }
+.qd { padding: 28px; display: grid; gap: 14px; }
+.qd h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.qd p { font-size: 14px; color: var(--text-2); line-height: 1.65; }
+.qd .qd-small { font-size: 12.5px; color: var(--text-3); }
+.qd .muted { color: var(--text-3); font-weight: 400; }
+.qd .btn { gap: 6px; }
+.qd-err { color: var(--err-ink) !important; font-size: 13px !important; }
+.qd-act { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ใบเสร็จ / ใบกำกับภาษี */
+.taxdoc { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin-bottom: 10px; }
+.taxdoc.is-on { border-color: var(--line-2); }
+.td-toggle { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; cursor: pointer; }
+.td-toggle input { margin-top: 3px; accent-color: var(--blue); width: 16px; height: 16px; flex: none; }
+.td-toggle b { display: block; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.td-toggle small { display: block; font-size: 12px; color: var(--text-3); }
+.td-body { padding: 0 12px 12px; display: grid; gap: 8px; max-height: 42vh; overflow-y: auto; }
+.td-types { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; }
+.td-types label { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.td-types label.on { border-color: var(--blue); background: var(--tint); }
+.td-types label.off { cursor: not-allowed; background: var(--mist); }
+.td-types label.off b, .td-types label.off small { color: var(--text-3); }
+.td-types input { margin-top: 3px; accent-color: var(--blue); flex: none; }
+.td-types b { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+.td-types small { display: block; font-size: 11.5px; color: var(--text-3); line-height: 1.5; }
+.td-warn { font-size: 12px; line-height: 1.6; padding: 7px 10px; border-radius: 8px; background: #FFF7ED; border: 1px solid #FED7AA; color: #9A3412; }
+.td-link { border: 0; background: none; padding: 0; font: inherit; color: var(--blue); text-decoration: underline; cursor: pointer; font-weight: 500; }
+.td-info { font-size: 12px; line-height: 1.6; padding: 8px 10px; border-radius: 8px; background: rgba(239, 246, 255, .7); color: #1E40AF; }
+.td-next { font-size: 12px; color: var(--text-3); }
+.td-form { display: grid; gap: 10px; padding-top: 4px; }
+.td-kind { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; justify-self: start; }
+.td-kind button { border: 0; background: none; padding: 5px 12px; border-radius: 6px; font: inherit; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.td-kind button[aria-checked="true"] { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+/* หน้า checkout: ไม่จำกัดความสูง */
+.taxdoc.is-full .td-body { max-height: none; overflow: visible; }
+
+/* แยก VAT 7% ในตารางที่มาของราคา / กล่องยอดชำระ */
+.bd-vat { border-top: 1px dashed var(--line-2); margin-top: 4px; padding-top: 6px !important; }
+.bd-sum span:last-child { font-weight: 600; }
+.vat-tag { font-size: 12px; color: var(--text-3); font-family: var(--f-body); font-weight: 400; margin-left: 6px; letter-spacing: 0; }
+.vat-box { font-family: var(--f-mono); font-size: 13px; background: var(--mist); border-radius: 8px; padding: 8px 10px; }
+.vat-box div { display: flex; justify-content: space-between; gap: 12px; padding: 1px 0; }
+.vat-box span:first-child { font-family: var(--f-body); color: var(--text-2); }
+
+/* ปุ่มดาวน์โหลดเอกสารในหน้าคำสั่งซื้อ */
+.doc-dl { display: inline-flex; align-items: center; gap: 6px; }
+.doc-pending { font-size: 12.5px; color: var(--text-3); }

@@ -1,0 +1,136 @@
+/* ตกแต่งหน้าร้าน (src/components/Storefront.jsx) — ใช้ฟอนต์และโทนของระบบเดิม, สีเน้น = --brand (สีธีมที่ร้านเลือก) */
+
+/* ---------- ภาพปก ---------- */
+.sf-cover { position: relative; height: 200px; overflow: hidden; color: #fff; background-color: #0F172A; }
+.sf-cover > img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sf-art { position: absolute; right: max(24px, calc((100% - 1152px) / 2)); top: 0; height: 100%; width: auto; max-width: 60%; opacity: .55; }
+/* Blueprint: กรมท่า → สีธีม + กริดไอโซเมตริก */
+.sf-cover.is-blueprint {
+  background:
+    radial-gradient(120% 140% at 85% 0%, color-mix(in srgb, var(--brand, #1D4ED8) 55%, transparent) 0%, transparent 60%),
+    repeating-linear-gradient(30deg, rgba(255,255,255,.07) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(150deg, rgba(255,255,255,.07) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 1px, transparent 1px 45px),
+    linear-gradient(115deg, #0F172A 0%, color-mix(in srgb, var(--brand, #1D4ED8) 70%, #0F172A) 55%, var(--brand, #1D4ED8) 100%);
+}
+/* Dark Carbon: ลายสานคาร์บอน + แสงสีธีม */
+.sf-cover.is-carbon {
+  background:
+    radial-gradient(90% 160% at 0% 100%, color-mix(in srgb, var(--brand, #1D4ED8) 45%, transparent) 0%, transparent 55%),
+    repeating-linear-gradient(45deg, rgba(255,255,255,.035) 0 3px, transparent 3px 6px),
+    repeating-linear-gradient(-45deg, rgba(0,0,0,.35) 0 3px, transparent 3px 6px),
+    linear-gradient(180deg, #161B26, #0B0F17);
+}
+/* Studio Light: พื้นสว่าง จุดกริดบาง ๆ แสงสีธีมจาง ๆ */
+.sf-cover.is-light {
+  color: var(--brand, #1D4ED8);
+  background:
+    radial-gradient(70% 120% at 90% 10%, color-mix(in srgb, var(--brand, #1D4ED8) 16%, transparent) 0%, transparent 65%),
+    radial-gradient(circle, rgba(15,23,42,.10) 1px, transparent 1.5px) 0 0 / 18px 18px,
+    linear-gradient(180deg, #FFFFFF, #EEF2F7);
+  border-bottom: 1px solid var(--line);
+}
+/* Minimal Grid: กริดสีธีมบนพื้นขาวนวล */
+.sf-cover.is-grid {
+  color: var(--brand, #1D4ED8);
+  background:
+    linear-gradient(color-mix(in srgb, var(--brand, #1D4ED8) 14%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, color-mix(in srgb, var(--brand, #1D4ED8) 14%, transparent) 1px, transparent 1px) 0 0 / 32px 32px,
+    #F8FAFC;
+  border-bottom: 1px solid var(--line);
+}
+.sf-cover.is-light .sf-art, .sf-cover.is-grid .sf-art { opacity: .45; }
+
+/* ปุ่มกึ่งโปร่งใสของเจ้าของร้าน */
+.sf-glass { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 1px solid rgba(255,255,255,.25); border-radius: 8px;
+  background: rgba(0,0,0,.5); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); color: #fff; font: 500 13.5px var(--f-body); cursor: pointer; }
+.sf-glass:hover { background: rgba(0,0,0,.65); }
+.sf-glass:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.sf-cover-btn { position: absolute; right: max(16px, calc((100% - 1152px) / 2)); bottom: 16px; z-index: 5; }
+
+/* ---------- โลโก้ร้าน ---------- */
+.sf-avatar-wrap { position: relative; display: inline-block; flex: none; }
+.sf-avatar { display: grid; place-items: center; width: 104px; height: 104px; border-radius: 22px; overflow: hidden;
+  background: linear-gradient(140deg, var(--brand, #1D4ED8) 0%, color-mix(in srgb, var(--brand, #1D4ED8) 55%, #0F172A) 100%);
+  box-shadow: 0 0 0 4px #fff, 0 6px 16px rgba(15,23,42,.14); }
+.sf-avatar img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+.sf-mark { width: 62%; height: 62%; }
+.sf-avatar-btn { position: relative; padding: 0; border: 0; background: none; border-radius: 22px; cursor: pointer; display: block; }
+.sf-avatar-btn:focus-visible { outline: 2px solid var(--brand, #1D4ED8); outline-offset: 6px; }
+.sf-avatar-cam { position: absolute; inset: 0; border-radius: 22px; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 6px;
+  background: rgba(15,23,42,.62); color: #fff; font-size: 11.5px; line-height: 1.3; text-align: center; opacity: 0; transition: opacity .15s; }
+.sf-avatar-btn:hover .sf-avatar-cam, .sf-avatar-btn:focus-visible .sf-avatar-cam, .sf-avatar-btn:disabled .sf-avatar-cam { opacity: 1; }
+/* จอสัมผัส: แสดงไอคอนกล้องเล็ก ๆ ไว้ที่มุมตลอด */
+@media (hover: none) {
+  .sf-avatar-cam { inset: auto -6px -6px auto; width: 32px; height: 32px; padding: 0; border-radius: 50%; opacity: 1; box-shadow: 0 0 0 2px #fff; }
+  .sf-avatar-cam > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+
+/* ---------- หน้าต่าง ---------- */
+.sf-dlg { border: 0; border-radius: 14px; padding: 0; width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); box-shadow: 0 30px 80px rgba(15,23,42,.35); }
+.sf-dlg::backdrop { background: rgba(11,31,58,.5); }
+.sf-dlg-body { display: grid; gap: 16px; padding: 24px; }
+.sf-dlg h2 { font-size: 20px; margin: 0; }
+.sf-preview .sf-cover { height: 120px; border-radius: 10px; border: 1px solid var(--line); }
+.sf-preview .sf-art { right: 12px; }
+.sf-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.sf-set legend { font-size: 14px; font-weight: 500; padding: 0; margin-bottom: 8px; }
+.sf-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.sf-preset { display: grid; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: 500 12.5px var(--f-body); color: var(--text-2); cursor: pointer; text-align: left; }
+.sf-preset.on { border-color: var(--brand, #1D4ED8); box-shadow: 0 0 0 1px var(--brand, #1D4ED8); color: var(--text); }
+.sf-thumb.sf-cover { height: 44px; border-radius: 6px; }
+.sf-upload-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+.sf-upload-row .btn { display: inline-flex; gap: 6px; align-items: center; }
+.sf-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.sf-dlg input[type="range"] { width: 100%; accent-color: var(--brand, #1D4ED8); }
+.sf-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.sf-pills button { min-height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: 600 13px var(--f-body); color: var(--text-2); cursor: pointer; }
+.sf-pills button.on { border-color: var(--brand, #1D4ED8); background: color-mix(in srgb, var(--brand, #1D4ED8) 9%, #fff); color: var(--brand, #1D4ED8); }
+.sf-drop { display: grid; place-items: center; gap: 4px; min-height: 150px; padding: 16px; border: 1.5px dashed var(--line-2); border-radius: 12px; background: var(--paper); color: var(--text-2); font: 500 14px var(--f-body); cursor: pointer; overflow: hidden; }
+.sf-drop:hover { border-color: var(--brand, #1D4ED8); color: var(--brand, #1D4ED8); }
+.sf-drop small { color: var(--text-3); font-size: 12px; }
+.sf-drop.has { padding: 0; border-style: solid; max-height: 260px; }
+.sf-drop.has img { width: 100%; max-height: 260px; object-fit: contain; background: var(--mist); }
+.sf-color { width: 100%; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--surface); cursor: pointer; }
+.sf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* ---------- แถบตกแต่งหน้าร้าน (ด้านขวา) ---------- */
+.sf-drawer-wrap { position: fixed; inset: 0; z-index: 90; background: rgba(15,23,42,.18); display: flex; justify-content: flex-end; }
+.sf-drawer { width: min(400px, 100vw); height: 100%; background: var(--surface); border-left: 1px solid var(--line); box-shadow: -24px 0 48px -16px rgba(15,23,42,.25);
+  display: grid; grid-template-rows: auto 1fr auto; outline: none; animation: sf-in .22s var(--ease); }
+@keyframes sf-in { from { transform: translateX(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sf-drawer { animation: none; } }
+.sf-drawer header { display: flex; justify-content: space-between; align-items: center; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+.sf-drawer h2 { font-size: 18px; margin: 0; }
+.sf-x { border: 0; background: none; font-size: 24px; line-height: 1; color: var(--text-3); cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.sf-x:hover { background: var(--mist); color: var(--text); }
+.sf-dr-body { overflow-y: auto; padding: 20px; display: grid; gap: 26px; align-content: start; }
+.sf-dr-body section { display: grid; gap: 8px; }
+.sf-dr-body h3 { font-size: 15px; margin: 0; }
+.sf-dr-body p, .sf-dr-body small { margin: 0; font-size: 12.5px; }
+.sf-dr-body textarea { min-height: 84px; }
+.sf-themes { display: grid; gap: 6px; }
+.sf-themes button { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font: 500 14px var(--f-body); color: var(--text); cursor: pointer; text-align: left; }
+.sf-themes button .mono { font-size: 11.5px; color: var(--text-3); }
+.sf-themes button.on { border-color: var(--brand, #1D4ED8); box-shadow: 0 0 0 1px var(--brand, #1D4ED8); }
+.sf-sw { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(15,23,42,.15); }
+.sf-toggles { list-style: none; display: grid; gap: 0; margin: 0; padding: 0; }
+.sf-toggles li { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sf-toggles li:last-child { border-bottom: 0; }
+.sf-toggles li > div { display: grid; gap: 2px; font-size: 14px; }
+.sf-toggles small { color: var(--text-3); }
+.sf-switch { flex: none; position: relative; width: 42px; height: 24px; border: 0; border-radius: 999px; background: var(--line-2); cursor: pointer; transition: background .15s; }
+.sf-switch i { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.25); transition: transform .15s var(--ease); }
+.sf-switch.on { background: var(--brand, #1D4ED8); }
+.sf-switch.on i { transform: translateX(18px); }
+.sf-switch:focus-visible { outline: 2px solid var(--brand, #1D4ED8); outline-offset: 2px; }
+.sf-drawer footer { display: flex; gap: 8px; justify-content: flex-end; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--paper); }
+
+@media (max-width: 560px) {
+  .sf-presets { grid-template-columns: 1fr 1fr; }
+  .sf-cover { height: 150px; }
+  .sf-art { display: none; }
+}
+html:not([data-theme="cyber"]) .pg-shop :is(.sf-drawer, .sf-dlg) .btn-primary { background: var(--brand, #1D4ED8); border-color: var(--brand, #1D4ED8); }
+/* ช่องกรอก "เกี่ยวกับเรา" ในแถบตกแต่ง (src/components/storefront/AboutFields.jsx) */
+.sf-dr-body .sf-ab-label { font-size: 13px; font-weight: 500; color: var(--text); margin-top: 6px; }

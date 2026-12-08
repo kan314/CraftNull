@@ -1,0 +1,103 @@
+# CraftNull — 3 Sector บน Raspberry Pi 5 (ARM64) + Cloudflare Tunnel
+#   Sector 1 web  : หน้าเว็บ + API (Node)      → คุย DB ผ่าน DATABASE_URL / คุย AI ผ่าน AI_SERVICE_URL เท่านั้น
+#   Sector 2 db   : PostgreSQL 16              → อยู่ในเครือข่ายภายใน ไม่เปิดพอร์ต 5432 ออกนอกเครื่อง
+#   Sector 3 ai   : FastAPI (Python 3.11)      → ไม่มีสิทธิ์เข้าฐานข้อมูล รับแค่ JSON ที่กรองแล้ว + X-Internal-API-Key
+#   cloudflared   : ทางเข้าเดียวจากอินเทอร์เน็ต → http://web:3000 (ไม่ต้องเปิดพอร์ตบนเราเตอร์)
+#
+# ย้ายส่วนไหนขึ้นคลาวด์ = แก้ URL ใน .env แล้ว `docker compose up -d` ใหม่ (ไม่ต้องแก้โค้ด) — ดู docs/DEPLOY.md
+# เริ่มใช้: cp .env.example .env → กรอกค่า → docker compose up -d --build
+
+name: craftnull
+
+services:
+  web:
+    build:
+      context: .
+      args:
+        VITE_LINE_OA_ID: ${VITE_LINE_OA_ID:-}
+    image: craftnull-web:latest
+    env_file: .env
+    environment:
+      PORT: "3000"
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+      ai:
+        condition: service_started
+    volumes:
+      # ใช้เมื่อ STORAGE_DRIVER=local — path เดียวกันทั้งนอกและในคอนเทนเนอร์ (ตั้ง LOCAL_UPLOAD_DIR ให้ตรง)
+      - /mnt/hdd2tb/craftnull_uploads:/mnt/hdd2tb/craftnull_uploads
+      # ไฟล์สำรองฐานข้อมูล (ปุ่ม Backup Now + cron) — ตั้ง BACKUP_DIR=/mnt/hdd2tb/backups ใน .env / chown 1000:1000
+      - /mnt/hdd2tb/backups:/mnt/hdd2tb/backups
+    networks: [backend, egress]
+    mem_limit: 3g
+    restart: unless-stopped
+    # ไม่มี ports: — คนภายนอกเข้าได้ทาง cloudflared เท่านั้น
+    # (ทดสอบในวง LAN ชั่วคราว: เปิดบรรทัดล่าง แล้วปิดคืนก่อนใช้งานจริง)
+    # ports: ["127.0.0.1:3000:3000"]
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-craftnull_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ตั้ง POSTGRES_PASSWORD ใน .env ก่อน}
+      POSTGRES_DB: ${POSTGRES_DB:-craftnull_db}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - max_connections=100
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - wal_compression=on
+    shm_size: 1200mb   # shared_buffers 1GB ต้องมี /dev/shm พอ
+    volumes:
+      - /mnt/nvme/craftnull_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks: [backend]   # [RULE] ไม่มี ports: และอยู่เฉพาะเครือข่ายภายใน → 5432 ไม่ออกนอกเครื่อง
+    restart: unless-stopped
+
+  ai:
+    build:
+      context: ./ai-service
+    image: craftnull-ai:latest
+    # [RULE] ส่งเฉพาะค่าที่บริการ AI ต้องใช้ — ไม่ส่ง DATABASE_URL / กุญแจอื่นของเว็บเข้าไป
+    environment:
+      AI_INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:?ตั้ง AI_INTERNAL_API_KEY ใน .env ก่อน}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_PRIMARY_MODEL: ${LLM_PRIMARY_MODEL:-gpt-4o-mini}
+      LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-qwen-2.5-72b-instruct}
+      LLM_VISION_MODEL: ${LLM_VISION_MODEL:-}
+      LLM_VISION_FALLBACK_MODEL: ${LLM_VISION_FALLBACK_MODEL:-}
+      PORT: "8000"
+    networks: [backend, egress]   # egress = ออกไปหาผู้ให้บริการ LLM ได้ / backend = ให้ web เรียกได้
+    mem_limit: 1g
+    restart: unless-stopped
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:?ตั้ง CLOUDFLARE_TUNNEL_TOKEN ใน .env ก่อน}
+    # ใน Cloudflare Zero Trust › Tunnels › Public Hostname ตั้ง Service = http://web:3000
+    depends_on: [web]
+    networks: [egress]
+    restart: unless-stopped
+
+networks:
+  # เครือข่ายภายในล้วน (internal) — db อยู่ที่นี่ที่เดียว ออกอินเทอร์เน็ตไม่ได้ และไม่มีใครจากนอกเข้ามาได้
+  backend:
+    internal: true
+  # เครือข่ายที่ออกอินเทอร์เน็ตได้ (web: OAuth/ตรวจสลิป/อีเมล/S3, ai: LLM, cloudflared: Cloudflare)
+  egress: {}

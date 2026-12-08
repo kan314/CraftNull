@@ -1,0 +1,72 @@
+/* =============================================================================
+   checkout.css — สไตล์หน้าชำระเงิน
+   -----------------------------------------------------------------------------
+   ซ้าย = รายการงาน + ฟอร์มที่อยู่ / ขวา = กล่องชำระเงิน QR และสถานะการตรวจสลิป
+   ============================================================================= */
+/* scoped styles for the checkout page */
+body:has(.pg-checkout) { background: var(--mist); }
+.pg-checkout .co { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; padding: 36px 24px 88px; align-items: start; }
+.pg-checkout .co h1 { font-size: 28px; grid-column: 1 / -1; }
+.pg-checkout .co h1 .mono { font-size: 16px; color: var(--text-2); font-weight: 400; margin-left: 8px; }
+/* หน้าชวนเข้าสู่ระบบ (ยังไม่ได้ล็อกอิน) */
+.pg-checkout .co-gate { max-width: 560px; padding: 64px 24px 96px; }
+.pg-checkout .co-gate .blk { display: grid; gap: 14px; justify-items: start; }
+.pg-checkout .co-gate h1 { font-size: 26px; }
+.pg-checkout .blk { padding: 24px; }
+.pg-checkout .blk + .blk { margin-top: 16px; }
+.pg-checkout .blk h2 { font-size: 18px; margin-bottom: 16px; }
+.pg-checkout .item { display: flex; gap: 16px; align-items: center; }
+.pg-checkout .item .thumb { width: 72px; height: 72px; border-radius: 10px; flex: none; background: var(--mist); display: grid; place-items: center; }
+.pg-checkout .item .thumb i { width: 34px; height: 46px; border-radius: 6px 6px 10px 10px; background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 3px); }
+.pg-checkout .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font-size: 14.5px; margin-top: 16px; }
+.pg-checkout .kv dt { color: var(--text-2); }
+.pg-checkout .kv dd { margin: 0; }
+.pg-checkout .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.pg-checkout .form-grid .full { grid-column: 1 / -1; }
+.pg-checkout .pay { position: sticky; top: 88px; padding: 24px; display: grid; gap: 18px; }
+.pg-checkout .protect { display: flex; gap: 12px; padding: 14px; border-radius: 12px; background: var(--ok-soft); color: #065F46; font-size: 14px; }
+.pg-checkout .protect svg { width: 28px; height: 28px; flex: none; }
+.pg-checkout .protect strong { display: block; font-size: 15px; }
+.pg-checkout .split { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.pg-checkout .split div { background: var(--amber-soft); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: #92400E; }
+.pg-checkout .split b { display: block; font-family: var(--f-mono); font-size: 15px; color: var(--text); }
+.pg-checkout .total { display: flex; justify-content: space-between; align-items: baseline; }
+.pg-checkout .total .mono { font-size: 30px; font-weight: 600; }
+.pg-checkout .locked { opacity: .45; pointer-events: none; }
+@media (max-width: 900px) {
+.pg-checkout .co { grid-template-columns: 1fr; padding: 24px 16px 64px; }
+.pg-checkout .pay { position: static; }
+.pg-checkout .form-grid { grid-template-columns: 1fr; }
+}
+/* ไฟล์ 3 มิติที่แนบไปกับคำสั่งซื้อ */
+.pg-checkout .co-files { margin-top: 12px; font-size: 13px; line-height: 1.6; color: var(--text-2); background: var(--mist); border-radius: 8px; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pg-checkout .co-files.is-err { background: var(--err-soft); color: var(--err-ink); }
+
+/* ── วิธีรับสินค้า + ยอดแยกค่าพิมพ์/ค่าส่ง ── */
+.pg-checkout .co-dlv { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pg-checkout .co-dlv-opt { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.pg-checkout .co-dlv-opt.is-on { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+.pg-checkout .co-dlv-opt.is-off { opacity: .55; cursor: not-allowed; }
+.pg-checkout .co-dlv-opt input { margin-top: 4px; accent-color: var(--blue); }
+.pg-checkout .co-dlv-opt span { display: grid; gap: 2px; }
+.pg-checkout .co-dlv-opt b { font-size: 14px; font-weight: 600; }
+.pg-checkout .co-dlv-opt small { font-size: 12.5px; color: var(--text-2); line-height: 1.5; }
+.pg-checkout .co-err { color: var(--err-ink, #B91C1C); font-size: 13.5px; }
+.pg-checkout .co-lines { display: grid; gap: 6px; margin: 0 0 10px; padding-bottom: 10px; border-bottom: 1px dashed var(--line); }
+.pg-checkout .co-lines div { display: flex; justify-content: space-between; font-size: 14px; color: var(--text-2); }
+.pg-checkout .co-lines dd { margin: 0; color: var(--text); }
+@media (max-width: 640px) { .pg-checkout .co-dlv { grid-template-columns: 1fr; } }
+html[data-theme="cyber"] .pg-checkout .co-dlv-opt { border-radius: 0; }
+
+/* สินค้าจากตะกร้า (หลายรายการต่อร้าน) */
+.pg-checkout .co-items { list-style: none; margin: 0 0 10px; padding: 0; display: grid; }
+.pg-checkout .co-items li { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.pg-checkout .co-items li:last-child { border-bottom: 0; }
+.pg-checkout .co-items .thumb { width: 56px; height: 56px; border-radius: 8px; overflow: hidden; background: var(--mist); display: grid; place-items: center; }
+.pg-checkout .co-items .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pg-checkout .co-items .thumb i { width: 30px; height: 30px; border-radius: 6px; }
+/* ส่วนลดโค้ด */
+.pg-checkout .co-promo dt, .pg-checkout .co-promo dd { color: #15803D; }
+.pg-checkout .co-promo-x { margin-left: 6px; border: 0; background: none; color: var(--text-3, #64748B); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 4px; }
+.pg-checkout .co-promo-x:hover { color: #B91C1C; }
+.pg-checkout .co-promo-note { margin: 6px 0 0; font-size: 12.5px; color: #15803D; }

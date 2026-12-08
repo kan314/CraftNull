@@ -1,0 +1,56 @@
+/* /admin/printers — ฐานข้อมูลกลางสเปกเครื่องพิมพ์ (ใช้โครงเดียวกับ /admin/pricing-baseline)
+   ธีมเดิม: พื้น #F8FAFC การ์ดขาว ขอบ #E2E8F0 สีหลัก #1D4ED8 ตัวเลข JetBrains Mono */
+.pg-apc .apr-main { max-width: 1280px; padding-bottom: 32px; }
+.pg-apc .apc-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.pg-apc .apc-tools .input { height: 38px; width: auto; }
+.pg-apc .apc-tools input[type="search"] { flex: 1 1 240px; min-width: 200px; }
+.pg-apc .apc-count { margin-left: auto; font-size: 13px; color: var(--text-3); font-variant-numeric: tabular-nums; }
+
+.pg-apc .apc-table { min-width: 1120px; }
+.pg-apc .apc-table td { padding: 8px 10px; line-height: 1.45; }
+.pg-apc .apc-table td small { display: block; font-size: 11.5px; color: var(--text-3); font-family: inherit; }
+.pg-apc .apc-table td.num small { font-family: var(--f-mono, 'JetBrains Mono', monospace); }
+.pg-apc .apc-table td b { font-weight: 600; }
+.pg-apc .apc-brand th { background: var(--surface); color: var(--text); font-size: 14px; padding: 14px 10px 6px; border-bottom: 1px solid var(--line); }
+.pg-apc .apc-brand th span { margin-left: 8px; font-weight: 400; font-size: 12px; color: var(--text-3); }
+.pg-apc tbody + tbody .apc-brand th { border-top: 1px solid var(--line); }
+.pg-apc .apc-hot { min-width: 210px; }
+.pg-apc .apc-tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; background: #EEF2FF; color: var(--blue); vertical-align: 1px; }
+.pg-apc .apc-tag.is-off { background: var(--mist); color: var(--text-3); }
+.pg-apc .apc-mats { display: flex; flex-wrap: wrap; gap: 3px; max-width: 220px; }
+.pg-apc .apc-mats span { font-size: 11px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; font-family: var(--f-mono, 'JetBrains Mono', monospace); color: var(--text-2); background: var(--surface); }
+.pg-apc .apc-empty { padding: 18px; margin: 0; font-size: 14px; }
+
+/* ฟอร์มเพิ่ม/แก้รุ่น */
+.apc-dlg { width: min(720px, calc(100vw - 24px)); max-height: calc(100vh - 32px); border: 1px solid var(--line); border-radius: 14px; padding: 0; background: var(--surface); color: var(--text); }
+.apc-dlg::backdrop { background: rgba(15, 23, 42, .45); }
+.apc-form { display: grid; gap: 14px; padding: 18px 22px 20px; }
+.apc-dlg-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.apc-dlg-h h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.apc-form fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 14px; margin: 0; display: grid; gap: 10px; min-width: 0; }
+.apc-form legend { font-size: 13px; font-weight: 600; color: var(--text-2); padding: 0 6px; }
+.apc-form .field label { font-size: 13px; }
+.apc-form .input.mono { font-variant-numeric: tabular-nums; }
+.apc-g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.apc-g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.apc-span2 { grid-column: span 2; }
+.apc-out { display: flex; align-items: center; background: var(--mist); color: var(--text-2); }
+.apc-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; justify-self: start; }
+.apc-seg button { border: 0; background: var(--surface); padding: 7px 14px; font: inherit; font-size: 13.5px; cursor: pointer; color: var(--text-2); }
+.apc-seg button + button { border-left: 1px solid var(--line); }
+.apc-seg button[aria-checked="true"] { background: var(--blue); color: #fff; }
+.apc-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.apc-chips > button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 11px; font: 500 12.5px var(--f-mono, 'JetBrains Mono', monospace); color: var(--text-2); cursor: pointer; }
+.apc-chips > button[aria-pressed="true"] { background: #EEF2FF; border-color: var(--blue); color: var(--blue); }
+.apc-addmat { display: inline-flex; gap: 6px; align-items: center; }
+.apc-addmat .input { height: 32px; width: 150px; font-size: 13px; }
+.apc-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; cursor: pointer; }
+.apc-check input { width: 17px; height: 17px; accent-color: var(--blue); }
+.apc-warn { margin: 0; font-size: 12.5px; color: #B45309; line-height: 1.5; }
+.apc-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 640px) {
+  .apc-g3, .apc-g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .apc-span2 { grid-column: 1 / -1; }
+}
+.apc-formula { margin: 0; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.apc-form .field small { font-size: 12px; }

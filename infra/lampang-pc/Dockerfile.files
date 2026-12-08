@@ -1,0 +1,15 @@
+# CraftNull บริการไฟล์ภายใน (รันบน PC ลำปาง) — เก็บไฟล์งานลูกค้าเป็นไฟล์ธรรมดาบน HDD
+# build จากรากโปรเจกต์: docker build -f infra/lampang-pc/Dockerfile.files -t craftnull-files .
+# ใช้แค่ server/storage.js + server/file-server.js (ไม่มี dependency นอก Node)
+FROM node:22-alpine
+ENV NODE_ENV=production PORT=9100 LOCAL_UPLOAD_DIR=/data/files
+WORKDIR /app
+RUN echo '{"type":"module"}' > package.json
+COPY server/storage.js server/file-server.js ./server/
+RUN mkdir -p /data/files && chown node:node /data/files
+# ไม่รันด้วย root (uid 1000 = node) — โฟลเดอร์บน HDD ต้อง chown 1000:1000
+USER node
+EXPOSE 9100
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:9100/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+CMD ["node", "server/file-server.js"]

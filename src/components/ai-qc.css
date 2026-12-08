@@ -1,0 +1,93 @@
+/* หน้าต่าง AI ตรวจคุณภาพงาน (AiQcModal.jsx) — ใช้ธีมเดิม: การ์ดขาว ขอบ #E2E8F0 สีหลัก #1D4ED8
+   เขียว/แดง ใช้เฉพาะกล่องผลตรวจ ผ่าน/ไม่ผ่าน */
+.modal.aq-modal { max-width: 640px; }
+.aq-in { padding: 22px 24px 20px; display: grid; gap: 18px; max-height: calc(100vh - 48px); overflow: auto; }
+
+.aq-head { display: flex; align-items: center; gap: 14px; position: relative; padding-right: 36px; }
+.aq-ref { flex: none; width: 56px; height: 56px; border-radius: 10px; border: 1px solid var(--line); background: var(--mist); overflow: hidden; display: block; }
+.aq-ref svg { width: 100%; height: 100%; display: block; }
+.aq-title { min-width: 0; flex: 1; }
+.aq-title h2 { font-size: 19px; letter-spacing: -.01em; line-height: 1.35; }
+.aq-title p { margin: 2px 0 0; font-size: 13px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aq-close { position: absolute; top: 0; right: 0; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text-3); display: grid; place-items: center; cursor: pointer; }
+.aq-close:hover { color: var(--text); border-color: var(--line-2); }
+
+/* สวิตช์ผลจำลอง (เฉพาะเครื่องนักพัฒนา) */
+.aq-demo { flex: none; display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px dashed var(--line-2); border-radius: 999px; font-size: 12px; }
+.aq-demo span { padding: 0 6px 0 8px; color: var(--text-3); }
+.aq-demo button { border: 0; background: none; font: inherit; padding: 3px 10px; border-radius: 999px; color: var(--text-2); cursor: pointer; }
+.aq-demo button.is-on { background: var(--blue); color: #fff; }
+
+.aq-body { display: grid; gap: 14px; }
+
+/* ช่องรูป 3 มุม */
+.aq-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.aq-slot { position: relative; border: 1px dashed var(--line-2); border-radius: 12px; background: var(--surface); transition: border-color .15s, background .15s; }
+.aq-slot:hover, .aq-slot.is-over { border-color: var(--blue); background: var(--blue-soft); }
+.aq-slot.has-photo { border-style: solid; border-color: var(--line); background: var(--surface); }
+.aq-slot:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.aq-slot-main { display: grid; gap: 8px; padding: 10px; cursor: pointer; margin: 0; }
+.aq-slot-img { aspect-ratio: 4 / 3; border-radius: 8px; background: var(--mist); color: var(--text-3); display: grid; place-items: center; overflow: hidden; }
+.aq-slot:hover .aq-slot-img, .aq-slot.is-over .aq-slot-img { color: var(--blue); background: var(--surface); }
+.aq-slot-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.aq-slot-txt { display: grid; gap: 1px; min-width: 0; line-height: 1.45; }
+.aq-slot-txt b { font-size: 13.5px; font-weight: 600; color: var(--text); }
+.aq-slot-txt small { font-size: 12px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aq-slot-x { position: absolute; top: 16px; right: 16px; width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--text-3); display: grid; place-items: center; cursor: pointer; }
+.aq-slot-x:hover { color: #B91C1C; border-color: #FECACA; background: #FEF2F2; }
+
+.aq-hint { margin: 0; font-size: 13px; color: var(--text-3); line-height: 1.65; }
+.aq-err { margin: 0; font-size: 13px; color: #B91C1C; background: #FEF2F2; border: 1px solid #FECACA; border-radius: 8px; padding: 8px 12px; }
+.aq-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; padding-top: 4px; }
+.aq-foot .muted { margin-right: auto; font-size: 13px; }
+
+/* สถานะกำลังวิเคราะห์: เส้นสแกนสีน้ำเงินเลื่อนผ่านรูป */
+.aq-scan { position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden; background: var(--mist); border: 1px solid var(--line); }
+.aq-scan img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(.85); }
+.aq-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(29, 78, 216, .12) 1px, transparent 1px), linear-gradient(90deg, rgba(29, 78, 216, .12) 1px, transparent 1px); background-size: 28px 28px; }
+.aq-line { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--blue); box-shadow: 0 0 12px 2px rgba(29, 78, 216, .55);
+  animation: aq-scan 1.6s cubic-bezier(.45, 0, .55, 1) infinite alternate; }
+.aq-line::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 56px; background: linear-gradient(to top, rgba(29, 78, 216, .18), transparent); }
+@keyframes aq-scan { from { top: 0; } to { top: calc(100% - 2px); } }
+.aq-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.aq-steps li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.6; color: var(--text-3); }
+.aq-steps li.is-now { color: var(--text); }
+.aq-steps li.is-done { color: var(--text-2); }
+.aq-step-ic { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--line); color: var(--blue); }
+.aq-steps li.is-done .aq-step-ic { background: var(--blue); border-color: var(--blue); color: #fff; }
+.aq-spin { animation: aq-rot .8s linear infinite; }
+@keyframes aq-rot { to { transform: rotate(360deg); } }
+
+/* ผลตรวจ */
+.aq-res { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 12px; border: 1px solid; }
+.aq-res b { display: block; font-size: 15px; font-weight: 600; line-height: 1.5; }
+.aq-res p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.65; }
+.aq-res-ic { flex: none; margin-top: 1px; }
+.aq-res.is-pass { background: #ECFDF5; border-color: #A7F3D0; color: #065F46; }
+.aq-res.is-pass p { color: #047857; }
+.aq-res.is-fail { background: #FEF2F2; border-color: #FECACA; color: #991B1B; }
+.aq-res.is-fail p { color: #B91C1C; }
+.aq-thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.aq-thumbs figure { margin: 0; width: 88px; display: grid; gap: 4px; }
+.aq-thumbs img { width: 88px; height: 66px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+.aq-thumbs figcaption { font-size: 11.5px; color: var(--text-3); }
+
+@media (max-width: 560px) {
+  .aq-in { padding: 18px 16px; }
+  .aq-slots { grid-template-columns: 1fr; }
+  .aq-slot-main { grid-template-columns: 96px 1fr; align-items: center; }
+  .aq-head { flex-wrap: wrap; }
+  .aq-foot .btn { flex: 1 1 100%; }
+  .aq-foot .muted { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aq-line { animation: none; top: 50%; }
+  .aq-spin { animation: none; }
+}
+
+/* คิวงาน: ปุ่มส่งของที่ยังล็อกจนกว่าจะผ่าน AI QC */
+.qc-lock { display: grid; gap: 4px; }
+.qc-lock .btn[disabled] { cursor: not-allowed; }
+.qc-note { margin: 0; font-size: 12px; color: var(--text-3); line-height: 1.5; display: flex; align-items: center; gap: 5px; }
+.qc-note.is-fail { color: #B91C1C; }
+.qc-note.is-pass { color: #047857; }

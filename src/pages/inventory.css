@@ -1,0 +1,84 @@
+/* สต็อกเส้นพลาสติก — การ์ดม้วน + หน้าต่างเพิ่มม้วน / ปรับยอด (src/pages/Inventory.jsx)
+   ใช้สีและฟอนต์ของระบบเดิมทั้งหมด (--paper, --surface, --line, --blue, --f-mono) */
+
+/* ---------- หน้าต่าง ---------- */
+.pg-dashboard dialog.fl.sp-dlg { width: min(540px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow-y: auto; }
+.pg-dashboard .sp-form { display: grid; gap: 16px; }
+.pg-dashboard .sp-form h2 { font-size: 20px; margin: 0; }
+.pg-dashboard .sp-set { border: 0; margin: 0; padding: 0; display: grid; gap: 8px; min-width: 0; }
+.pg-dashboard .sp-set legend { font-size: 14px; font-weight: 500; padding: 0; margin-bottom: 8px; }
+.pg-dashboard .sp-note { font-size: 12.5px; color: var(--text-3); }
+
+/* วัสดุ: ปุ่มเรียงแนวนอนแบบ segmented */
+.pg-dashboard .sp-seg { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--mist); padding: 3px; gap: 3px; }
+.pg-dashboard .sp-seg-2 { grid-template-columns: 1fr 1fr; }
+.pg-dashboard .sp-seg button { min-height: 36px; border: 1px solid transparent; border-radius: 6px; background: transparent; font: 600 14px var(--f-body); color: var(--text-2); cursor: pointer; }
+.pg-dashboard .sp-seg button:hover { color: var(--text); background: var(--surface); }
+.pg-dashboard .sp-seg button.on { background: var(--surface); color: var(--blue); border-color: var(--line); box-shadow: var(--sh-1); }
+
+/* ชิป: ยี่ห้อ น้ำหนัก สาเหตุ */
+.pg-dashboard .sp-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pg-dashboard .sp-chips button { min-height: 32px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font: 500 13.5px var(--f-body); color: var(--text-2); cursor: pointer; }
+.pg-dashboard .sp-chips button:hover { border-color: var(--line-2); color: var(--text); }
+.pg-dashboard .sp-chips button.on { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }
+.pg-dashboard .sp-mini button { min-height: 28px; padding: 0 10px; font-size: 12.5px; }
+.pg-dashboard .sp-brand { height: 32px; width: 130px; border-radius: 999px; padding: 0 12px; font-size: 13.5px; }
+.pg-dashboard .sp-brand.on { border-color: var(--blue); }
+
+/* จุดสี */
+.pg-dashboard .sp-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.pg-dashboard .sp-sw { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(15,23,42,.18); cursor: pointer; padding: 0; position: relative; }
+.pg-dashboard .sp-sw.on { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--blue); }
+.pg-dashboard .sp-sw:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+.pg-dashboard .is-clear { background: repeating-conic-gradient(#E2E8F0 0 25%, #FFFFFF 0 50%) 0 0 / 10px 10px !important; }
+.pg-dashboard .sp-color { display: flex; gap: 8px; }
+.pg-dashboard .sp-color input[type="color"] { width: 48px; height: 44px; padding: 2px; border: 1px solid var(--line); border-radius: var(--r-btn); background: var(--surface); cursor: pointer; flex: none; }
+
+.pg-dashboard .sp-two { align-items: end; }
+.pg-dashboard .sp-blue { color: var(--blue); font-size: 12.5px; }
+.pg-dashboard .sp-err { color: var(--err-ink); font-size: 12.5px; }
+
+/* อุณหภูมิ (พับไว้) */
+.pg-dashboard .sp-acc { display: grid; gap: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.pg-dashboard .sp-acc-btn { justify-self: start; border: 0; background: none; padding: 0; font: 500 14px var(--f-body); color: var(--blue); cursor: pointer; text-align: left; }
+.pg-dashboard .sp-acc-btn span { color: var(--text-3); font-weight: 400; font-size: 13px; }
+
+.pg-dashboard .sp-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.pg-dashboard .sp-now { margin: -8px 0 0; font-size: 14px; }
+
+/* ---------- การ์ดม้วนเส้น ---------- */
+.pg-dashboard .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.pg-dashboard .sp-card { padding: 16px; display: grid; gap: 10px; align-content: start; }
+.pg-dashboard .sp-head { display: flex; gap: 12px; align-items: center; }
+.pg-dashboard .sp-dot { width: 40px; height: 40px; border-radius: 50%; border: 1px solid rgba(15,23,42,.15); flex: none; box-shadow: inset 0 -6px 10px rgba(15,23,42,.12); }
+.pg-dashboard .sp-name { display: grid; min-width: 0; flex: 1; }
+.pg-dashboard .sp-name strong { font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-dashboard .sp-name span { font-size: 12.5px; color: var(--text-3); }
+.pg-dashboard .sp-left { font-size: 13.5px; color: var(--text-3); }
+.pg-dashboard .sp-left b { font-size: 18px; color: var(--text); font-weight: 600; }
+.pg-dashboard .sp-bar { height: 10px; border-radius: 5px; background: var(--mist); overflow: hidden; }
+.pg-dashboard .sp-bar i { display: block; height: 100%; background: var(--blue); transition: width .6s var(--ease); }
+.pg-dashboard .sp-card.is-low .sp-bar i { background: #F97316; }
+.pg-dashboard .sp-card.is-out .sp-bar i { background: var(--err); }
+.pg-dashboard .sp-card.is-low { border-color: #FED7AA; }
+.pg-dashboard .sp-card.is-out { border-color: #FECACA; }
+.pg-dashboard .sp-meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.pg-dashboard .sp-meta > span { background: var(--mist); border-radius: 6px; padding: 1px 7px; color: var(--text-2); }
+.pg-dashboard .sp-quick { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 4px; border-top: 1px solid var(--line); margin-top: 2px; padding-top: 12px; }
+.pg-dashboard .sp-quick .btn { flex: 1 1 auto; }
+.pg-dashboard .sp-adj { background: transparent; border-color: transparent; color: var(--blue); }
+.pg-dashboard .sp-adj:hover { background: var(--blue-soft); }
+
+@media (max-width: 560px) {
+  .pg-dashboard .sp-seg { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pg-dashboard .sp-two { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .pg-dashboard .sp-bar i { transition: none; } }
+.pg-dashboard .sp-hint { color: var(--text-3); font-size: 12.5px; }
+
+/* วัสดุแยกตามเทคโนโลยี (materials_catalog) */
+.pg-dashboard .sp-tech { display: grid; gap: 4px; }
+.pg-dashboard .sp-tech + .sp-tech { margin-top: 6px; }
+.pg-dashboard .sp-tech-l { font-size: 12px; color: var(--text-3); }
+.pg-dashboard .sp-seg.sp-seg-wrap { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+.pg-dashboard .sp-seg.sp-seg-wrap button { font-size: 13px; padding: 0 6px; }

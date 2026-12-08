@@ -1,0 +1,17 @@
+# ไฟล์/โฟลเดอร์ที่ AI ไม่ต้องอ่าน (หนัก / สร้างอัตโนมัติ / ไม่เกี่ยวกับโค้ด) — ประหยัด token
+node_modules/
+.next/
+out/
+build/
+dist/
+.git/
+backups/
+*.sql.gz
+*.stl
+*.3mf
+*.step
+*.gcode
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+*.log

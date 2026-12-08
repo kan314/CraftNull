@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./build/**)",
+      "Read(./out/**)",
+      "Read(./.next/**)",
+      "Read(./backups/**)",
+      "Read(./**/*.sql.gz)",
+      "Read(./package-lock.json)",
+      "Read(./yarn.lock)",
+      "Read(./pnpm-lock.yaml)",
+      "Read(./**/*.log)",
+      "Read(./**/*.stl)",
+      "Read(./**/*.3mf)",
+      "Read(./**/*.step)",
+      "Read(./**/*.gcode)",
+      "Read(./.env)",
+      "Read(./**/.env)"
+    ]
+  }
+}

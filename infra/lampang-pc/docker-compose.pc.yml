@@ -1,0 +1,105 @@
+# =============================================================================
+# CraftNull — โหนด 2: PC ลำปาง (เครื่องหนัก) = ฐานข้อมูล + ที่เก็บไฟล์ + AI
+# -----------------------------------------------------------------------------
+#   db     PostgreSQL 16  → SSD   /mnt/ssd/craftnull_pgdata
+#   files  บริการไฟล์ภายใน (Node, server/file-server.js) → HDD /mnt/hdd2tb/craftnull_storage
+#   ai     FastAPI       → อ่านไฟล์งานจาก HDD แบบอ่านอย่างเดียว (เตรียมไว้ให้ Slicer / YOLO)
+#
+# [RULE] ทุกพอร์ตผูกกับ IP Tailscale ของ PC + 127.0.0.1 เท่านั้น → ไม่เปิดออก LAN / อินเทอร์เน็ต
+#        ห้ามเขียน ports แบบ "5432:5432" เฉย ๆ (จะเปิดทุกการ์ดแลน) และห้าม forward พอร์ตบนเราเตอร์
+# [RULE] Docker ต้องเริ่มหลัง tailscaled ได้ IP แล้ว ไม่งั้นผูกพอร์ตไม่ได้ — ดู docs/DEPLOY_HYBRID_GUIDE.md
+#
+# ใช้งาน (บน PC, ที่โฟลเดอร์ infra/lampang-pc):
+#   cp .env.pc.example .env.pc   → กรอกค่า (chmod 600 .env.pc)
+#   docker compose --env-file .env.pc -f docker-compose.pc.yml up -d --build
+# =============================================================================
+name: craftnull-pc
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-craftnull_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?ตั้ง POSTGRES_PASSWORD ใน .env.pc ก่อน}
+      POSTGRES_DB: ${POSTGRES_DB:-craftnull_db}
+    # จูนสำหรับ PC แรม 16GB (ปรับตามเครื่องจริงได้ใน .env.pc)
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-4GB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-12GB}
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-150}
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=1GB
+      - -c
+      - random_page_cost=1.1          # SSD: อ่านสุ่มเร็วพอ ๆ กับอ่านต่อเนื่อง
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - wal_compression=on
+      - -c
+      - listen_addresses=*            # ในคอนเทนเนอร์ — ด่านจริงคือ ports ด้านล่าง + pg_hba (รหัสผ่าน scram)
+      - -c
+      - password_encryption=scram-sha-256
+    shm_size: 4500mb                  # shared_buffers 4GB ต้องมี /dev/shm พอ
+    ports:
+      - "${PC_TAILSCALE_IP:?ตั้ง PC_TAILSCALE_IP ใน .env.pc ก่อน}:5432:5432"
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - /mnt/ssd/craftnull_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    stop_grace_period: 60s            # ให้ Postgres ปิดตัวเรียบร้อยก่อนเครื่องดับ
+    restart: unless-stopped
+
+  files:
+    build:
+      context: ../..
+      dockerfile: infra/lampang-pc/Dockerfile.files
+    image: craftnull-files:latest
+    # [RULE] ส่งเฉพาะค่าที่บริการไฟล์ต้องใช้ — ไม่มีรหัสฐานข้อมูล / กุญแจอื่น
+    environment:
+      LOCAL_UPLOAD_DIR: /data/files
+      FILE_STORAGE_KEY: ${FILE_STORAGE_KEY:?ตั้ง FILE_STORAGE_KEY ใน .env.pc ก่อน}
+      FILE_MAX_MB: ${FILE_MAX_MB:-200}
+      PORT: "9100"
+    ports:
+      - "${PC_TAILSCALE_IP}:9100:9100"
+      - "127.0.0.1:9100:9100"
+    volumes:
+      # chown -R 1000:1000 /mnt/hdd2tb/craftnull_storage (ผู้ใช้ node ในคอนเทนเนอร์)
+      - /mnt/hdd2tb/craftnull_storage:/data/files
+    mem_limit: 512m
+    restart: unless-stopped
+
+  ai:
+    build:
+      context: ../../ai-service
+    image: craftnull-ai:latest
+    # [RULE] ไม่ส่ง DATABASE_URL — บริการ AI ห้ามเข้าฐานข้อมูล (รับ JSON ที่กรองแล้วจากเว็บเท่านั้น)
+    environment:
+      AI_INTERNAL_API_KEY: ${AI_INTERNAL_API_KEY:?ตั้ง AI_INTERNAL_API_KEY ใน .env.pc ก่อน}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_PRIMARY_MODEL: ${LLM_PRIMARY_MODEL:-gpt-4o-mini}
+      LLM_FALLBACK_MODEL: ${LLM_FALLBACK_MODEL:-qwen-2.5-72b-instruct}
+      LLM_VISION_MODEL: ${LLM_VISION_MODEL:-}
+      LLM_VISION_FALLBACK_MODEL: ${LLM_VISION_FALLBACK_MODEL:-}
+      FILES_DIR: /data/files
+      PORT: "8000"
+    ports:
+      - "${PC_TAILSCALE_IP}:8000:8000"
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # อ่านอย่างเดียว — เขียน/ลบไฟล์ต้องผ่านบริการ files เท่านั้น
+      - /mnt/hdd2tb/craftnull_storage:/data/files:ro
+    mem_limit: ${AI_MEM_LIMIT:-4g}
+    restart: unless-stopped

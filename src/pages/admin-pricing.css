@@ -1,0 +1,70 @@
+/* /admin/pricing-baseline — ใช้โครงหัวหน้าเดียวกับ /admin/database (admin-db.css)
+   ธีมเดิม: พื้น #F8FAFC การ์ดขาว ขอบ #E2E8F0 สีหลัก #1D4ED8 ตัวเลข JetBrains Mono */
+.pg-apr .apr-toplink { margin-left: auto; font-size: 13.5px; color: var(--blue); font-weight: 500; text-decoration: none; }
+.pg-apr .apr-toplink:hover { text-decoration: underline; }
+.pg-apr .apr-main { width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 24px 0; display: grid; gap: 18px; }
+.pg-apr .apr-intro p { margin: 0; font-size: 14px; color: var(--text-2); line-height: 1.65; max-width: 760px; }
+.pg-apr .apr-card { padding: 20px 22px; display: grid; gap: 14px; }
+.pg-apr .apr-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.pg-apr .apr-head h2 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.pg-apr .apr-head p { margin: 3px 0 0; font-size: 13.5px; color: var(--text-3); line-height: 1.6; }
+.pg-apr .apr-note { margin: 0; font-size: 12.5px; color: var(--text-3); line-height: 1.6; }
+
+/* ตารางรุ่นเครื่อง */
+.pg-apr .apr-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.pg-apr .apr-table { width: 100%; border-collapse: collapse; min-width: 1180px; font-size: 13.5px; }
+.pg-apr .apr-table th { text-align: left; font-weight: 600; font-size: 12.5px; color: var(--text-2); background: var(--mist); padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: bottom; line-height: 1.4; }
+.pg-apr .apr-table th small { display: block; font-weight: 400; color: var(--text-3); font-size: 11.5px; }
+.pg-apr .apr-table th.num, .pg-apr .apr-table td.num { text-align: right; }
+.pg-apr .apr-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.pg-apr .apr-table tr:last-child td { border-bottom: 0; }
+.pg-apr .apr-table .input { height: 34px; font-size: 13.5px; padding: 0 8px; }
+.pg-apr .apr-table td:first-child .input { min-width: 190px; }
+.pg-apr .apr-table input[type="number"] { text-align: right; min-width: 92px; font-variant-numeric: tabular-nums; }
+.pg-apr .apr-table tr.is-off td { background: var(--mist); }
+.pg-apr .apr-table tr.is-off .input { color: var(--text-3); }
+.pg-apr .apr-calc { color: var(--text-2); padding-right: 14px; font-variant-numeric: tabular-nums; }
+.pg-apr .apr-act { display: flex; align-items: center; gap: 8px; }
+.pg-apr .apr-act input { width: 18px; height: 18px; accent-color: var(--blue); }
+.pg-apr .apr-x { width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text-3); cursor: pointer; font-size: 16px; line-height: 1; }
+.pg-apr .apr-x:hover { color: #B91C1C; border-color: #FECACA; background: #FEF2F2; }
+
+/* ช่องราคากลาง */
+.pg-apr .apr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px 18px; }
+.pg-apr .field label { font-size: 13.5px; }
+.pg-apr .field small { font-size: 12px; color: var(--text-3); line-height: 1.5; }
+.pg-apr .apr-in { position: relative; }
+.pg-apr .apr-in .input { padding-right: 104px; font-variant-numeric: tabular-nums; }
+.pg-apr .apr-unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 12.5px; color: var(--text-3); display: inline-flex; align-items: center; gap: 4px; pointer-events: none; }
+.pg-apr .apr-locked .input { background: var(--mist); color: var(--text-2); cursor: not-allowed; }
+.pg-apr .apr-sub { font-size: 15px; font-weight: 600; margin-top: 6px; }
+.pg-apr .apr-sub span { font-size: 12.5px; font-weight: 400; color: var(--text-3); margin-left: 4px; }
+.pg-apr .apr-mats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.pg-apr .apr-mats .field, .pg-apr .apr-grid .field { align-content: start; }
+.pg-apr .apr-mats .input { font-variant-numeric: tabular-nums; }
+
+/* ตัวอย่างราคาพื้น */
+.pg-apr .apr-bd { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 18px; }
+.pg-apr .apr-bd div { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+.pg-apr .apr-bd dt { color: var(--text-2); }
+.pg-apr .apr-bd dd { margin: 0; font-family: var(--f-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; }
+.pg-apr .apr-bd .is-total { grid-column: 1 / -1; border-bottom: 0; border-top: 1px solid var(--line); padding-top: 10px; font-weight: 600; }
+.pg-apr .apr-bd .is-total dd { color: var(--blue); font-size: 16px; }
+
+.pg-apr .apr-hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pg-apr .apr-hist li { display: flex; gap: 12px; font-size: 13.5px; align-items: baseline; }
+.pg-apr .apr-hist li .mono { font-size: 12.5px; color: var(--text-3); min-width: 150px; }
+.pg-apr .apr-hist li span:last-child { color: var(--text-3); }
+
+/* แถบบันทึกติดล่าง */
+.pg-apr .apr-foot { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
+  margin: 4px -24px 0; padding: 12px 24px; background: var(--surface); border-top: 1px solid var(--line); }
+.pg-apr .apr-foot > span { margin-right: auto; font-size: 13.5px; }
+.pg-apr .apr-dirty { color: var(--blue); font-weight: 500; }
+
+@media (max-width: 860px) {
+  .pg-apr .apr-mats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pg-apr .apr-main { padding: 16px 14px 0; }
+  .pg-apr .apr-foot { margin: 4px -14px 0; padding: 12px 14px; }
+  .pg-apr .apr-foot .btn { flex: 1 1 auto; }
+}
