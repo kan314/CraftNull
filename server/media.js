@@ -16,11 +16,12 @@ import { mkdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
-export const MEDIA_FOLDERS = ['public/avatars', 'public/portfolio', 'private/models'];
+export const MEDIA_FOLDERS = ['public/avatars', 'public/portfolio', 'private/models', 'private/briefs', 'private/leads'];
 
 /* ชนิดไฟล์ที่ยอมให้เก็บ/ส่ง — [RULE] ไม่รับ svg/html ในโฟลเดอร์ public กันสคริปต์แฝง */
 const PUBLIC_TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const MODEL_EXTS = new Set(['stl', '3mf', 'step', 'stp', 'obj', 'zip']);
+const LEAD_EXTS = new Set(['dxf', 'step', 'stp']);   // private/leads: แบบงานที่ผู้สนใจ CNC แนบมา (server/cnc.js)
 const MIME_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 
 /* โฟลเดอร์ราก — อ่าน env ทุกครั้ง เปลี่ยนแล้วรีสตาร์ทอย่างเดียว */
@@ -29,7 +30,7 @@ export function mediaRoot() {
 }
 
 /* ส่วนของ path หลัง /api/media/ ที่ยอมรับ: public/<folder>/YYYY/MM/<uuid>.<ext> */
-const PATH_RE = /^(public|private)\/(avatars|portfolio|models)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.[a-z0-9]{1,5}$/;
+const PATH_RE = /^(public|private)\/(avatars|portfolio|models|briefs|leads)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.[a-z0-9]{1,5}$/;
 
 /* แปลง key → path บนดิสก์ พร้อมเช็กซ้ำว่ายังอยู่ใต้ root — [RULE] กัน ../ หลุดออกนอกคลัง */
 function diskPath(key) {
@@ -48,8 +49,8 @@ export async function putMedia(folder, buf, extOrMime) {
   if (!MEDIA_FOLDERS.includes(folder)) throw new Error(`โฟลเดอร์ไม่รู้จัก: ${folder}`);
   const ext = String(MIME_EXT[extOrMime] || extOrMime || '').toLowerCase().replace(/^\./, '');
   const isPublic = folder.startsWith('public/');
-  // [RULE] public รับแค่รูป / private/models รับแค่ไฟล์โมเดล
-  if (isPublic ? !PUBLIC_TYPES[ext] : !MODEL_EXTS.has(ext)) throw new Error(`ชนิดไฟล์ .${ext} ใช้กับ ${folder} ไม่ได้`);
+  // [RULE] public และ private/briefs (รูปอ้างอิงบรีฟลูกค้า) รับแค่รูป / private/models รับแค่ไฟล์โมเดล
+  if (isPublic || folder === 'private/briefs' ? !PUBLIC_TYPES[ext] : !(folder === 'private/leads' ? LEAD_EXTS : MODEL_EXTS).has(ext)) throw new Error(`ชนิดไฟล์ .${ext} ใช้กับ ${folder} ไม่ได้`);
   const d = new Date();
   const key = `${folder}/${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${randomUUID()}.${ext}`;
   const full = diskPath(key);

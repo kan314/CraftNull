@@ -35,7 +35,7 @@ export function PayDialog({ pay, onClose, onPaid }) {
 }
 
 /* แพ็กเกจ: ปัจจุบัน + รายการให้ซื้อ/ต่ออายุ */
-export function PlanPanel({ plan, payments, buy, resume }) {
+export function PlanPanel({ plan, payments, buy, resume, cancel }) {
   const pending = payments.filter(p => p.status === 'pending');
   const paid = payments.filter(p => p.status === 'paid');
   const rank = { free: 0, starter: 1, pro_studio: 2 };
@@ -50,7 +50,10 @@ export function PlanPanel({ plan, payments, buy, resume }) {
               : plan.expires_at ? `ใช้ได้ถึง ${thDate(plan.expires_at)}` : 'ไม่มีวันหมดอายุ (ร้านตัวอย่าง)'}
           </div>
         </div>
-        {pending.map(p => <button key={p.code} type="button" className="btn btn-secondary" onClick={() => resume(p)}>จ่ายรายการค้าง: {p.label} {fmtTHB(p.amount)}</button>)}
+        {pending.map(p => <div key={p.code} className="notice-acts">
+          <button type="button" className="btn btn-secondary" onClick={() => cancel(p)}>ยกเลิก</button>
+          <button type="button" className="btn btn-secondary" onClick={() => resume(p)}>จ่ายรายการค้าง: {p.label} {fmtTHB(p.amount)}</button>
+        </div>)}
       </div>
       <div className="plans">
         {plan.catalog.map(c => {

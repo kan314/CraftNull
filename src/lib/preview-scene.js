@@ -1,18 +1,20 @@
 /**
  * @file src/lib/preview-scene.js
- * @description ฉาก three.js ของโมเดลตัวอย่างหน้าแรก: ไฟสตูดิโอ พื้นรับเงา เคสเซ็นเซอร์ 84 × 62 × 38 มม. ที่สร้างจากโค้ด การลากหมุน และวัสดุ 4 แบบ
+ * @description ฉาก three.js ของโมเดลตัวอย่างหน้าแรก: ไฟสตูดิโอ พื้นรับเงา เคสเซ็นเซอร์ 84 × 62 × 38 มม. ที่สร้างจากโค้ด
+ *              (หรือเมชที่แอดมินอัปโหลด — server/site-hero.js) การลากหมุน และวัสดุ 3 แบบ
  * @access Public
  * @dependencies ไม่มี (ใช้แค่ไลบรารีภายนอก)
  *
  * [PROCESS] three.js โหลดแบบ dynamic import หลังหน้าแรกแสดงแล้ว จึงรับ THREE เป็นพารามิเตอร์แทนการ import ตรง (หน้าแรกเปิดเร็ว)
  * [RULE] หยุดวาดเมื่อเลื่อนพ้นจอหรือสลับแท็บ และไม่หมุนเองเมื่อผู้ใช้ตั้ง "ลดการเคลื่อนไหว" (prefers-reduced-motion)
+ * [RULE] สีตัวชิ้นงาน = สีจุดบนปุ่มวัสดุ 1:1 (ไฟสีขาวกลาง ไม่ย้อมสีฟ้า) · น็อต/ขอบเลนส์ใช้เทาเข้มโลหะ #1E293B คงที่ ไม่เปลี่ยนตามวัสดุ
  */
 
 /* วัสดุตัวอย่างและขนาดชิ้นงาน (mm) */
 export const MATS = [
-  { id: 'pla', name: 'PLA Matte', note: 'ผิวด้าน ไม่สะท้อนแสง เหมาะกับงานต้นแบบและตั้งโชว์', color: '#334155', rough: .88, metal: 0, clear: 0, env: .35, layered: true, layer: '0.20', time: '2 ชม. 05 นาที', price: 98.5 },
-  { id: 'petg', name: 'PETG', note: 'เหนียว ทนแดดและความชื้น เหมาะกับเคสอุปกรณ์ใช้งานจริง', color: '#1D4ED8', rough: .34, metal: .05, clear: .55, env: .8, layered: true, layer: '0.20', time: '2 ชม. 15 นาที', price: 115 },
-  { id: 'resin', name: 'Resin', note: 'ผิวเรียบเนียน ขอบคม เก็บรายละเอียดเล็กได้ดีที่สุด', color: '#CBD5E1', rough: .18, metal: 0, clear: .4, env: .7, layered: false, layer: '0.05', time: '3 ชม. 10 นาที', price: 189 },
+  { id: 'pla', name: 'PLA Matte', note: 'ผิวด้าน ไม่สะท้อนแสง เหมาะกับงานต้นแบบและตั้งโชว์', color: '#334155', rough: .78, metal: .05, clear: 0, env: .35, layered: true, layer: '0.20', time: '2 ชม. 05 นาที', price: 98.5 },
+  { id: 'petg', name: 'PETG', note: 'เหนียว ทนแดดและความชื้น เหมาะกับเคสอุปกรณ์ใช้งานจริง', color: '#1D4ED8', rough: .35, metal: .1, clear: .2, env: .55, layered: true, layer: '0.20', time: '2 ชม. 15 นาที', price: 115 },
+  { id: 'resin', name: 'Resin', note: 'ผิวเรียบเนียน ขอบคม เก็บรายละเอียดเล็กได้ดีที่สุด', color: '#E2E8F0', rough: .18, metal: .05, clear: .3, env: .6, layered: false, layer: '0.05', time: '3 ชม. 10 นาที', price: 189 },
 ];
 
 /* ---- sensor housing, all sizes in mm (84 × 62 × 38) ---- */
@@ -32,15 +34,17 @@ const Y = { bottom: 12, slots: 24, top: 34, lid: 38 };
  * @param {{current:object}} api
  * @param {number} mat วัสดุเริ่มต้น (ดัชนีใน MATS)
  * @param {boolean} auto หมุนเองตอนเริ่ม
+ * @param {object|null} [geo] BufferGeometry หน่วย มม. แกน Y ขึ้น (เมชที่แอดมินอัปโหลด) — null = เคสเซ็นเซอร์จากโค้ด
  * @returns {() => void} ฟังก์ชันทำลายฉาก
  */
-export function buildPreviewScene(THREE, RoomEnvironment, cv, api, mat, auto) {
+export function buildPreviewScene(THREE, RoomEnvironment, cv, api, mat, auto, geo = null) {
   // cv = canvas ของหน้า, api = ref ที่คอมโพเนนต์ใช้สั่งเปลี่ยนวัสดุ/หมุน
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = .95;   // ACES + 0.95 = สีวัสดุตรงกับจุดสีบนปุ่ม ไม่ซีด
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -51,12 +55,12 @@ export function buildPreviewScene(THREE, RoomEnvironment, cv, api, mat, auto) {
   // studio light: soft room reflections for the glossy edges, a big key with shadows, fill and a cool rim
   const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment(renderer);
   scene.environment = keep(pmrem.fromScene(room, .04).texture); room.dispose?.(); pmrem.dispose();
-  scene.add(new THREE.HemisphereLight('#ffffff', '#cbd5e1', .55));
+  scene.add(new THREE.HemisphereLight('#ffffff', '#e5e7eb', .5));   // ไฟสีขาวกลางทั้งหมด — ไฟเติม/ไฟขอบสีฟ้าเดิมทำให้ชิ้นงานอมม่วง
   const key = new THREE.DirectionalLight('#ffffff', 2.1); key.position.set(3, 6, 4); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 }); key.shadow.radius = 6; key.shadow.bias = -0.0003; key.shadow.normalBias = .01;
   scene.add(key);
-  const fill = new THREE.DirectionalLight('#e0e7ff', .5); fill.position.set(-4, 2, 2); scene.add(fill);
-  const rim = new THREE.DirectionalLight('#bfdbfe', 1.3); rim.position.set(-2, 3, -5); scene.add(rim);
+  const fill = new THREE.DirectionalLight('#ffffff', .45); fill.position.set(-4, 2, 2); scene.add(fill);
+  const rim = new THREE.DirectionalLight('#ffffff', .9); rim.position.set(-2, 3, -5); scene.add(rim);
 
   // floor: shadow catcher; the contact shadow turns with the part so it always hugs the footprint
   const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(10, 10)), keep(new THREE.ShadowMaterial({ opacity: .2 })));
@@ -116,11 +120,12 @@ export function buildPreviewScene(THREE, RoomEnvironment, cv, api, mat, auto) {
   lgr.addColorStop(0, '#000'); lgr.addColorStop(.5, '#fff'); lgr.addColorStop(1, '#000'); lg.fillStyle = lgr; lg.fillRect(0, 0, 2, 16);
   const layers = keep(new THREE.CanvasTexture(lc)); layers.wrapS = layers.wrapT = THREE.RepeatWrapping;
 
-  const surf = keep(new THREE.MeshPhysicalMaterial({ clearcoatRoughness: .3 }));
+  const surf = keep(new THREE.MeshPhysicalMaterial({ clearcoatRoughness: .3, vertexColors: false }));
   const edgeMat = keep(new THREE.LineBasicMaterial({ color: '#0f172a', transparent: true, opacity: .22 }));
-  const steel = keep(new THREE.MeshStandardMaterial({ color: '#a8b0bb', metalness: .95, roughness: .32 }));
-  const dark = keep(new THREE.MeshStandardMaterial({ color: '#0b1220', roughness: .6 }));
+  const steel = keep(new THREE.MeshStandardMaterial({ color: '#1E293B', metalness: .85, roughness: .35 }));   // หัวน็อต
+  const dark = keep(new THREE.MeshStandardMaterial({ color: '#1E293B', metalness: .6, roughness: .5 }));       // ขอบเลนส์ / รูหกเหลี่ยม
   const glass = keep(new THREE.MeshPhysicalMaterial({ color: '#0f172a', roughness: .06, metalness: .1, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.4 }));
+  const recess = keep(new THREE.MeshStandardMaterial({ color: '#0b1220', roughness: .7 }));   // รูหกเหลี่ยมบนหัวน็อต (เข้มกว่าหัวน็อตให้มองเห็น)
   const led = keep(new THREE.MeshStandardMaterial({ color: '#93c5fd', emissive: '#3b82f6', emissiveIntensity: 1.6 }));
 
   const housing = new THREE.Group();
@@ -128,16 +133,24 @@ export function buildPreviewScene(THREE, RoomEnvironment, cv, api, mat, auto) {
   bodyGeos.forEach(geo => { add(geo, surf); housing.add(new THREE.LineSegments(keep(new THREE.EdgesGeometry(geo, 28)), edgeMat)); });
   // socket-head screws sitting just below the lid face, each with a hex key recess
   const head = keep(new THREE.CylinderGeometry(2.85, 2.85, 3, 32)), hex = keep(new THREE.CylinderGeometry(1.3, 1.3, .1, 6));
-  bosses.forEach(([x, y]) => { add(head, steel, x, Y.top + 1.5, -y); add(hex, dark, x, Y.top + 3.02, -y); });
+  bosses.forEach(([x, y]) => { add(head, steel, x, Y.top + 1.5, -y); add(hex, recess, x, Y.top + 3.02, -y); });
   // sensor lens set into the window, plus a small status LED
   add(keep(new THREE.CylinderGeometry(WIN.r - .05, WIN.r - .05, 1, 64)), glass, WIN.x, Y.lid - 1.7, -WIN.y);
   add(keep(new THREE.CylinderGeometry(4, 4, .3, 40)), dark, WIN.x, Y.lid - 1.15, -WIN.y);
   add(keep(new THREE.CylinderGeometry(.9, .9, .4, 20)), led, WIN.x + 8, Y.lid + .1, -(HD - 9));
 
-  const S = 2.3 / (HW * 2), MID = Y.lid * S / 2;
-  housing.scale.setScalar(S);
-  contact.scale.set(HW * 2 * S * 1.35, HD * 2 * S * 1.45, 1);
-  const turntable = new THREE.Group(); turntable.add(housing, contact); scene.add(turntable);
+  // [PROCESS] โมเดลที่แอดมินอัปโหลด: วางกลางแท่น ฐานแตะพื้น (min.y = 0) ใช้วัสดุเดียวกับตัวชิ้นงาน · ไม่มี = เคสเซ็นเซอร์ด้านบน
+  let part = housing, size = new THREE.Vector3(HW * 2, Y.lid, HD * 2);
+  if (geo) {
+    const g = keep(geo.index ? geo.toNonIndexed() : geo.clone());
+    g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3());
+    g.translate(-c.x, -g.boundingBox.min.y, -c.z); g.computeVertexNormals(); g.computeBoundingBox(); g.boundingBox.getSize(size);
+    part = new THREE.Mesh(g, surf); part.castShadow = part.receiveShadow = true;
+  }
+  const S = 2.3 / Math.max(size.x, size.z, size.y * 1.25, 1e-6), MID = size.y * S / 2;
+  part.scale.setScalar(S);
+  contact.scale.set(size.x * S * 1.35, size.z * S * 1.45, 1);
+  const turntable = new THREE.Group(); turntable.add(part, contact); scene.add(turntable);
 
   const fit = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   const ro = new ResizeObserver(() => { fit(); draw(); }); ro.observe(cv);
@@ -177,7 +190,7 @@ export function buildPreviewScene(THREE, RoomEnvironment, cv, api, mat, auto) {
       const mm = MATS[i];
       surf.color.set(mm.color); surf.roughness = mm.rough; surf.metalness = mm.metal;
       surf.clearcoat = mm.clear; surf.envMapIntensity = mm.env;
-      surf.bumpMap = mm.layered ? layers : null; surf.bumpScale = .22;
+      surf.bumpMap = mm.layered && !geo ? layers : null;   // เมชที่อัปโหลดไม่มีพิกัด UV — ไม่ใส่ลายชั้นพิมพ์ surf.bumpScale = .22;
       edgeMat.opacity = mm.id === 'resin' ? .28 : .2;
       surf.needsUpdate = true; draw();
     },

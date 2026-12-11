@@ -13,7 +13,9 @@
  *        (เศษ .14 คือ "ลายนิ้วมือ" ของคำสั่งซื้อนี้ ใช้แยกว่าเงินก้อนไหนของใคร)
  *        แล้วส่งข้อความ QR พร้อมเพย์ (payload) ที่ฝังยอดนี้ไว้แล้วกลับมา
  *   2. วาด QR จริงด้วย QRCodeSVG + นับถอยหลัง 15 นาที
- *        หมดเวลา ─► QR เบลอ + ปุ่ม "สร้าง QR ใหม่" ─► POST payment-qr (ได้ยอด/เวลาใหม่)
+ *        หมดเวลา (00:00) ─► คำสั่งซื้อ: POST /api/orders/:code/check-expiration ทันที
+ *                              เซิร์ฟเวอร์ยกเลิกแบบ Soft-Cancel (PAYMENT_TIMEOUT) คืนเศษสตางค์ → กล่องเปลี่ยนเป็น "ยกเลิกแล้ว"
+ *                         ─► ร้านจ่ายแพ็กเกจ: QR เบลอ + ปุ่ม "สร้าง QR ใหม่" ─► POST payment-qr (ได้ยอด/เวลาใหม่)
  *   3. ลูกค้าโอนแล้วลากสลิป (jpg/png) มาวาง ─► POST /api/orders/:code/verify-slip
  *        เซิร์ฟเวอร์ส่งสลิปให้ SlipOK/EasySlip อ่าน แล้วเช็ก 3 ข้อ:
  *          ① สลิปจริงและไม่เคยใช้  ② โอนเข้าบัญชีกลาง CraftNull  ③ ยอดตรงทศนิยมเป๊ะ
@@ -21,6 +23,7 @@
  *        ไม่ผ่าน ─► แสดงเหตุผลเป็นภาษาไทย ให้แก้แล้วอัปโหลดใหม่ได้
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import { api } from '../lib/api.js';
 import './payment-qr.css';
@@ -39,7 +42,9 @@ const splitAmount = n => {
   return [Number(b).toLocaleString('en-US'), s];
 };
 
-export default function PaymentQR({ code, base = `/api/orders/${code}`, badge = 'ระบบพักเงินกลาง (Escrow)', okText = 'ชำระเงินแล้ว ระบบพักเงินไว้ 100%', onPaid, onSimulate }) {
+export default function PaymentQR({ code, base = `/api/orders/${code}`, badge = 'ระบบพักเงินกลาง (Escrow)', okText = 'ชำระเงินแล้ว ระบบพักเงินไว้ 100%', onPaid, onSimulate, onCancelled }) {
+  const isOrder = base.startsWith('/api/orders/');   // คำสั่งซื้อ = หมดเวลาแล้วยกเลิก / ร้าน = สร้าง QR ใหม่ได้
+  const [cancelled, setCancelled] = useState(false);
   const [qr, setQr] = useState(null);          // คำตอบจากเซิร์ฟเวอร์ (ดู server/payments.js → qrOut)
   const [loadErr, setLoadErr] = useState('');
   const [left, setLeft] = useState(0);         // วินาทีที่เหลือ
@@ -75,6 +80,21 @@ export default function PaymentQR({ code, base = `/api/orders/${code}`, badge = 
   }, [qr]);
 
   const expired = qr && (qr.expired || left <= 0);
+
+  // [PROCESS] นับถึง 00:00 → ให้เซิร์ฟเวอร์ตัดสิน (ใช้นาฬิกาฐานข้อมูล) ถ้ายังไม่หมดจริง (นาฬิกาคลาด) ลองใหม่ทุก 5 วินาที
+  useEffect(() => {
+    if (!isOrder || !expired || cancelled) return;
+    let alive = true, retry;
+    const check = () => api(`${base}/check-expiration`, { body: {} })
+      .then(d => {
+        if (!alive) return;
+        if (d.cancelled) { setCancelled(true); onCancelled?.(d); }
+        else if (d.status === 'awaiting_payment') retry = setTimeout(check, 5000);
+      })
+      .catch(() => { if (alive) retry = setTimeout(check, 5000); });
+    check();
+    return () => { alive = false; clearTimeout(retry); };
+  }, [isOrder, expired, cancelled, base, onCancelled]);
 
   // ปุ่ม "สร้าง QR ใหม่" (POST = บังคับจองยอดใหม่ เวลานับใหม่ 15 นาที)
   const renew = async () => {
@@ -136,6 +156,12 @@ export default function PaymentQR({ code, base = `/api/orders/${code}`, badge = 
 
   if (loadErr) return <div className="status bad">{loadErr}</div>;
   if (!qr) return <div className="status wait"><span className="spin" />กำลังสร้าง QR สำหรับโอน</div>;
+  if (cancelled) return (
+    <div className="status bad" role="alert">
+      <strong>คำสั่งซื้อ {code} ถูกยกเลิกแล้ว</strong> เพราะไม่ชำระเงินภายใน 15 นาที
+      ถ้าโอนเงินไปแล้ว ติดต่อแอดมินพร้อมสลิป (ยอด ฿{qr.amount.toFixed(2)}) • <Link to="/orders">ดูคำสั่งซื้อของฉัน</Link>
+    </div>
+  );
 
   const [baht, satang] = splitAmount(qr.amount);
   const busy = slip.state === 'wait' || slip.state === 'ok';
@@ -151,7 +177,9 @@ export default function PaymentQR({ code, base = `/api/orders/${code}`, badge = 
           {expired && (
             <div className="pq-over">
               <span>QR หมดอายุ</span>
-              <button type="button" className="btn btn-primary" onClick={renew} disabled={renewing}>{renewing ? 'กำลังสร้าง…' : 'สร้าง QR ใหม่'}</button>
+              {isOrder
+                ? <span className="spin" aria-label="กำลังตรวจสถานะคำสั่งซื้อ" />
+                : <button type="button" className="btn btn-primary" onClick={renew} disabled={renewing}>{renewing ? 'กำลังสร้าง…' : 'สร้าง QR ใหม่'}</button>}
             </div>
           )}
         </div>

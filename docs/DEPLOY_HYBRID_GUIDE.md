@@ -94,7 +94,7 @@ curl http://127.0.0.1:9100/health && curl http://127.0.0.1:8000/health
 ```bash
 curl -fsSL https://get.docker.com | sh
 sudo systemctl enable docker tailscaled
-sudo mkdir -p /srv/craftnull/backups && sudo chown -R 1000:1000 /srv/craftnull/backups
+sudo mkdir -p /srv/craftnull/backups /srv/craftnull/media && sudo chown -R 1000:1000 /srv/craftnull/backups /srv/craftnull/media
 # วางโปรเจกต์ที่ /srv/craftnull/app แล้ว:
 cd /srv/craftnull/app/infra/raspberry-pi
 cp .env.pi.example .env.pi && chmod 600 .env.pi

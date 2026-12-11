@@ -2,72 +2,78 @@
  * @file src/App.jsx
  * @description แผนที่ของเว็บ: ที่อยู่ไหน เปิดหน้าไหน
  * @access Public (แต่ละ Route ตรวจสิทธิ์เองในหน้า)
- * @dependencies src/components/Chrome.jsx, src/components/SponsorPreloader.jsx, src/data/catalog.js, src/pages/Home.jsx, src/pages/Explore.jsx,
- *               src/pages/Shop.jsx, src/pages/Product.jsx, src/components/CartDrawer.jsx, src/lib/cart.js, src/lib/auth.jsx, src/lib/toast.jsx,
- *               src/pages/Checkout.jsx, src/pages/MyOrders.jsx, src/pages/Dashboard.jsx, src/pages/AdminDatabase.jsx, src/pages/AdminPromos.jsx,
- *               src/pages/AdminPrinters.jsx, src/pages/AdminPricing.jsx, src/pages/Login.jsx, src/pages/ForgotPassword.jsx,
- *               src/pages/ResetPassword.jsx, src/pages/Profile.jsx, src/pages/Sell.jsx
+ * @dependencies src/components/Chrome.jsx, src/components/SponsorPreloader.jsx, src/components/CartDrawer.jsx, src/lib/lazy-page.jsx,
+ *               src/lib/cart.js, src/lib/auth.jsx, src/lib/toast.jsx, src/data/catalog.js, src/pages/*.jsx
  *
  *   /            หน้าแรก (Home)           /explore    สำรวจผลงาน
- *   /shop/:code  หน้าร้าน                 /quote      ประเมินราคา (โหลดทีหลัง เพราะมี three.js ขนาดใหญ่)
+ *   /shop/:code  หน้าร้าน                 /quote      ประเมินราคา 
  *   /shop/:code/p/:id  หน้ารายละเอียดสินค้า + ตัวปรับแต่ง 3D
  *   /checkout    ชำระเงิน                 /orders     คำสั่งซื้อของฉัน (ผู้ซื้อ)
  *   /login       เข้าสู่ระบบ              /sell       หน้าชวนร้านพิมพ์มาเปิดร้าน
  *   /dashboard   หลังบ้านร้าน (ผู้ขาย) — ไม่มีเมนูบน/ส่วนท้ายของเว็บ เพราะมีเมนูข้างของตัวเอง
+ * ทุกหน้ายกเว้นหน้าแรกแยกไฟล์ โหลดเมื่อเปิด (src/lib/lazy-page.jsx)
  * หน้าสาธารณะใช้ Layout ร่วมกัน (เมนูบน + เนื้อหา + ส่วนท้าย)
  */
-import { lazy, Suspense, useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
-// ศูนย์กลางการเปลี่ยนหน้า: แต่ละที่อยู่เว็บเชื่อมไปหน้าที่ถูกเตรียมไว้ด้านล่าง
 import { Footer, Nav } from './components/Chrome.jsx';
 import SponsorPreloader from './components/SponsorPreloader.jsx';
-import { shopBy } from './data/catalog.js';
-import Home from './pages/Home.jsx';
-import Explore from './pages/Explore.jsx';
-import Shop from './pages/Shop.jsx';
-import Product from './pages/Product.jsx';
-import ShopsDirectory from './pages/ShopsDirectory.jsx';
 import CartDrawer from './components/CartDrawer.jsx';
+import OnboardingGate from './components/onboarding/OnboardingGate.jsx';   // หน้าต้อนรับสมาชิกใหม่
+import Home from './pages/Home.jsx';
+import { shopBy } from './data/catalog.js';
 import { onCartError, reloadCart, setCartUser } from './lib/cart.js';
 import { useAuth } from './lib/auth.jsx';
 import { useToast } from './lib/toast.jsx';
-// three.js loads only on this page. If its chunk fails (new deploy, stale dev cache), reload once instead of a blank page.
-const Quote = lazy(() => import('./pages/Quote.jsx').then(
-  m => { sessionStorage.removeItem('cn_chunk_retry'); return m; },
-  e => {
-    if (sessionStorage.getItem('cn_chunk_retry')) throw e;
-    sessionStorage.setItem('cn_chunk_retry', '1');
-    location.reload();
-    return new Promise(() => {});
-  },
-));
-import Checkout from './pages/Checkout.jsx';
-/* กด "แก้ไขสเปก" ในตะกร้าขณะอยู่หน้า /quote อยู่แล้ว → เริ่มหน้าใหม่ (state.reload) ให้โหลดงานจากตะกร้า */
+import { lazyPage, PageWait, prefetchLinks } from './lib/lazy-page.jsx';
+import { ENABLE_DESIGNER_BETA } from './lib/feature-flags.js';
+
+// [RULE] มากับไฟล์หลักแค่หน้าแรก หน้าอื่นแยกไฟล์ โหลดตอนเปิดหรือตอนชี้ลิงก์ — เพิ่มหน้าใหม่ให้ใช้ lazyPage
+const Explore = lazyPage('explore', /^\/explore$/, () => import('./pages/Explore.jsx'));
+const Product = lazyPage('product', /^\/shop\/[^/]+\/(p|products)\//, () => import('./pages/Product.jsx'));
+const Shop = lazyPage('shop', /^\/shop\/[^/]+$/, () => import('./pages/Shop.jsx'));
+const ShopsDirectory = lazyPage('shops', /^\/shops\//, () => import('./pages/ShopsDirectory.jsx'));
+const Quote = lazyPage('quote', /^\/quote$/, () => import('./pages/Quote.jsx'));
+const Checkout = lazyPage('checkout', /^\/checkout$/, () => import('./pages/Checkout.jsx'));
+const MyOrders = lazyPage('orders', /^\/orders$/, () => import('./pages/MyOrders.jsx'));
+const Login = lazyPage('login', /^\/login$/, () => import('./pages/Login.jsx'));
+const ForgotPassword = lazyPage('forgot', /^\/forgot-password$/, () => import('./pages/ForgotPassword.jsx'));
+const ResetPassword = lazyPage('reset', /^\/reset-password$/, () => import('./pages/ResetPassword.jsx'));
+const Profile = lazyPage('profile', /^\/profile$/, () => import('./pages/Profile.jsx'));
+const Sell = lazyPage('sell', /^\/sell$/, () => import('./pages/Sell.jsx'));
+const Designers = lazyPage('designers', /^\/designers$/, () => import('./pages/Designers.jsx'));   // ดีไซเนอร์ / รับสแกน 3 มิติ (Beta)
+const Cnc = lazyPage('cnc', /^\/cnc$/, () => import('./pages/Cnc.jsx'));   // งาน CNC (เร็วๆ นี้)
+const Alliance = lazyPage('alliance', /^\/alliance$/, () => import('./pages/Alliance.jsx'));   // เครือข่ายพันธมิตร (เร็วๆ นี้)
+const Legal = lazyPage('legal', /^\/legal/, () => import('./pages/Legal.jsx'));   // เอกสารกฎหมาย 5 ฉบับ (src/lib/legal-config.js)
+const Dashboard = lazyPage('dashboard', /^\/dashboard/, () => import('./pages/Dashboard.jsx'));
+// หน้าผู้ดูแล (Super Admin) — แต่ละหน้าตรวจสิทธิ์เอง
+const AdminDatabase = lazyPage('adm-db', /^\/admin\/(db|database)$/, () => import('./pages/AdminDatabase.jsx'));
+const AdminPricing = lazyPage('adm-pricing', /^\/admin\/pricing-baseline$/, () => import('./pages/AdminPricing.jsx'));
+const AdminPrinters = lazyPage('adm-printers', /^\/admin\/printers$/, () => import('./pages/AdminPrinters.jsx'));
+const AdminPromos = lazyPage('adm-promos', /^\/admin\/promos$/, () => import('./pages/AdminPromos.jsx'));
+const AdminQcAppeals = lazyPage('adm-qc', /^\/admin\/qc-appeals$/, () => import('./pages/AdminQcAppeals.jsx'));
+const AdminDisputes = lazyPage('adm-disputes', /^\/admin\/disputes$/, () => import('./pages/AdminDisputes.jsx'));
+const AdminClients = lazyPage('adm-clients', /^\/admin\/clients$/, () => import('./pages/AdminClients.jsx'));
+const AdminHero3D = lazyPage('adm-hero', /^\/admin\/hero-3d$/, () => import('./pages/AdminHero3D.jsx'));
+
 /* เปิด /checkout ซ้ำ (เช่น กดสั่งจากตะกร้าขณะอยู่หน้าชำระเงิน) → เริ่มหน้าใหม่ให้อ่านงานล่าสุดจาก sessionStorage */
 function CheckoutKeyed() {
   const { key } = useLocation();
   return <Checkout key={key} />;
 }
+/* กด "แก้ไขสเปก" ในตะกร้าขณะอยู่หน้า /quote อยู่แล้ว → เริ่มหน้าใหม่ (state.reload) ให้โหลดงานจากตะกร้า */
 function QuoteKeyed() {
   const { state } = useLocation();
   return <Quote key={state?.reload || 'q'} />;
 }
-import MyOrders from './pages/MyOrders.jsx';
-import Dashboard from './pages/Dashboard.jsx';
-import AdminDatabase from './pages/AdminDatabase.jsx';
-import AdminPromos from './pages/AdminPromos.jsx';   // /admin/promos โค้ดส่วนลดของแพลตฟอร์ม (Super Admin)
-import AdminPrinters from './pages/AdminPrinters.jsx';   // /admin/printers ฐานข้อมูลกลางสเปกเครื่องพิมพ์ (Super Admin)
-import AdminPricing from './pages/AdminPricing.jsx';   // /admin/pricing-baseline ราคากลางขั้นต่ำ + รุ่นเครื่องพิมพ์ (Super Admin)   // /admin/database คอนโซลแก้ข้อมูลของ Super Admin (ต้องใส่รหัสทุกครั้ง)
-import Login from './pages/Login.jsx';
-import ForgotPassword from './pages/ForgotPassword.jsx';
-import ResetPassword from './pages/ResetPassword.jsx';
-import Profile from './pages/Profile.jsx';
-import Sell from './pages/Sell.jsx';
 
 const TITLES = {
   '/': 'CraftNull — สั่งพิมพ์ 3D รู้ราคาทันที ร้านได้เต็ม 0% GP',
   '/explore': 'สำรวจผลงาน — CraftNull',
   '/quote': 'ประเมินราคาและดูโมเดล 3 มิติ — CraftNull',
+  '/designers': 'ดีไซเนอร์และรับสแกน 3 มิติ — CraftNull',
+  '/cnc': 'งาน CNC (เร็วๆ นี้) — CraftNull',
+  '/alliance': 'เครือข่ายพันธมิตร (เร็วๆ นี้) — CraftNull',
   '/checkout': 'ชำระเงิน — CraftNull',
   '/orders': 'คำสั่งซื้อของฉัน — CraftNull',
   '/dashboard': 'หลังบ้านร้านค้า — CraftNull',
@@ -75,6 +81,10 @@ const TITLES = {
   '/admin/pricing-baseline': 'ราคากลางขั้นต่ำของระบบ — CraftNull',
   '/admin/printers': 'ฐานข้อมูลสเปกเครื่องพิมพ์ — CraftNull',
   '/admin/promos': 'โค้ดส่วนลดของแพลตฟอร์ม — CraftNull',
+  '/admin/qc-appeals': 'คำร้องโต้แย้งผล AI QC — CraftNull',
+  '/admin/disputes': 'เรื่องแจ้งปัญหาจากลูกค้า — CraftNull',
+  '/admin/clients': 'ลูกค้าองค์กรในผลงาน — CraftNull',
+  '/admin/hero-3d': 'จัดการโมเดล 3D หน้าแรก — CraftNull',
   '/dashboard/billing/checkout': 'ชำระค่าแพ็กเกจ — CraftNull',
   '/login': 'เข้าสู่ระบบ — CraftNull',
   '/forgot-password': 'ลืมรหัสผ่าน — CraftNull',
@@ -88,8 +98,14 @@ function RouteEffects() {
   useEffect(() => {
     if (TITLES[pathname]) document.title = TITLES[pathname];
     if (hash && !hash.startsWith('#item-')) {
-      const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 30);
-      return () => clearTimeout(t);
+      // หน้าโหลดทีหลัง จุดหมายอาจยังไม่มี → ลองซ้ำไม่เกิน 3 วินาที
+      let n = 0;
+      const t = setInterval(() => {
+        const el = document.getElementById(hash.slice(1));
+        el?.scrollIntoView();
+        if (el || ++n > 60) clearInterval(t);
+      }, 50);
+      return () => clearInterval(t);
     }
     window.scrollTo(0, 0);
   }, [pathname, hash]);
@@ -106,9 +122,10 @@ function Layout() {
   return (
     <>
       {!whiteLabel && <Nav />}
-      <Outlet />
+      <Suspense fallback={<PageWait />}><Outlet /></Suspense>
       {!whiteLabel && <Footer />}
       {!whiteLabel && <CartDrawer />}
+      {!whiteLabel && <OnboardingGate />}
     </>
   );
 }
@@ -130,11 +147,13 @@ function CartSync() {
 }
 
 export default function App() {
+  useEffect(prefetchLinks, []);
   return (
     <>
       <RouteEffects />
       <CartSync />
       <SponsorPreloader />
+      <Suspense fallback={<PageWait />}>
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
@@ -144,7 +163,7 @@ export default function App() {
           <Route path="/shops/material/:slug" element={<ShopsDirectory key="material" kind="material" />} />
           <Route path="/shop/:code/p/:id" element={<Product />} />
           <Route path="/shop/:code/products/:id" element={<Product />} />
-          <Route path="/quote" element={<Suspense fallback={<div className="pg-quote" style={{ minHeight: "100vh" }} />}><QuoteKeyed /></Suspense>} />
+          <Route path="/quote" element={<QuoteKeyed />} />
           <Route path="/checkout" element={<CheckoutKeyed />} />
           <Route path="/orders" element={<MyOrders />} />
           <Route path="/login" element={<Login />} />
@@ -152,6 +171,12 @@ export default function App() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/sell" element={<Sell />} />
+          <Route path="/for-shops" element={<Navigate to="/sell" replace />} />
+          {ENABLE_DESIGNER_BETA && <Route path="/designers" element={<Designers />} />}
+          <Route path="/cnc" element={<Cnc />} />
+          <Route path="/alliance" element={<Alliance />} />
+          <Route path="/legal" element={<Navigate to="/legal/terms" replace />} />
+          <Route path="/legal/:doc" element={<Legal />} />
           <Route path="*" element={<Home />} />
         </Route>
         <Route path="/dashboard" element={<Dashboard />} />
@@ -161,13 +186,20 @@ export default function App() {
         <Route path="/admin/pricing-baseline" element={<AdminPricing />} />
         <Route path="/admin/printers" element={<AdminPrinters />} />
         <Route path="/admin/promos" element={<AdminPromos />} />
+        <Route path="/admin/qc-appeals" element={<AdminQcAppeals />} />
+        <Route path="/admin/disputes" element={<AdminDisputes />} />
+        <Route path="/admin/clients" element={<AdminClients />} />
+        <Route path="/admin/hero-3d" element={<AdminHero3D />} />
         {/* ลิงก์ตามสเปก → แท็บตั้งค่าราคาในหลังบ้านร้าน */}
         <Route path="/dashboard/pricing-settings" element={<Navigate to="/dashboard?tab=pricing" replace />} />
         <Route path="/dashboard/machines" element={<Navigate to="/dashboard?tab=printers" replace />} />
         <Route path="/dashboard/products" element={<Navigate to="/dashboard?tab=products" replace />} />
+        <Route path="/dashboard/designer" element={<Navigate to="/dashboard?tab=designer" replace />} />
+        <Route path="/dashboard/collab" element={<Navigate to="/dashboard?tab=collab" replace />} />
         <Route path="/dashboard/promotions" element={<Navigate to="/dashboard?tab=promotions" replace />} />
         <Route path="/dashboard/billing/checkout" element={<Dashboard />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

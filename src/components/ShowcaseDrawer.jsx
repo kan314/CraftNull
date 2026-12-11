@@ -18,6 +18,7 @@ import ModelMini from './ModelMini.jsx';
 import ArtSVG from './ArtSVG.jsx';
 import { PinIcon } from './Icons.jsx';
 import { ShopLogo } from './ShopBits.jsx';
+import { ClientCard } from './ClientCard.jsx';   // ลูกค้า/บริษัทผู้สั่งผลิต หรือคู่ Collab
 
 const tierLabel = t => (t === 'pro' ? 'Verified Pro' : 'Amateur (AI QC)');
 
@@ -66,6 +67,7 @@ export default function ShowcaseDrawer({ item, onClose, onPick }) {
                 <span><b>{s.shop_name}</b><small><span className={`dw-tier tier-${s.quality_tier}`}>{tierLabel(s.quality_tier)}</span>{prov && <><PinIcon /> {prov}</>}</small></span>
                 <span className="dw-go">ดูโปรไฟล์ร้าน</span>
               </Link>
+              <ClientCard item={item} />
 
               <dl className="dw-spec">
                 <div><dt>วัสดุ</dt><dd className="mono">{item.material_used}</dd></div>

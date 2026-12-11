@@ -21,6 +21,8 @@ import { Count, Reveal } from '../components/Motion.jsx';
 import ModelPreview from '../components/ModelPreview.jsx';
 import { Masonry } from '../components/Tile.jsx';
 import UploadZone from '../components/UploadZone.jsx';
+import BriefLink from '../components/designer/BriefLink.jsx';
+import ForYouRow from '../components/explore/ForYouRow.jsx';
 import HowItWorks from '../components/HowItWorks.jsx';
 import { useShowcase } from '../lib/showcase.js';
 import { costBreakdown, fmtTime } from '../lib/pricing.js';
@@ -93,6 +95,7 @@ export default function Home() {
             <motion.div initial={reduce ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: EASE, delay: 0.45 }}>
               <p className="hero-sub">ลากไฟล์ 3D มาวาง แล้วเทียบราคาจากร้านพิมพ์ทั่วไทยได้เลย เงินของคุณพักไว้กับเราจนกว่าจะได้ของ</p>
               <UploadZone />
+              <BriefLink />
               <p className="hero-alt">ยังไม่มีไฟล์? <Link to="/explore">ดูผลงานจริงจากร้านในเครือข่าย</Link></p>
             </motion.div>
           </div>
@@ -101,6 +104,8 @@ export default function Home() {
           </motion.div>
         </div>
       </section>
+
+      <ForYouRow />
 
       <HowItWorks />
 

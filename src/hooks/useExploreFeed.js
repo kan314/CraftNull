@@ -7,21 +7,25 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { FIRST, MORE } from '../lib/explore-filter.js';
+import { usePersonalRev } from '../lib/personal.js';
 
 /**
- * ฟีดรวมจากฐานข้อมูลจริง
+ * ฟีดรวมจากฐานข้อมูลจริง · personal = ลำดับ "สำหรับคุณ" (null = ยังไม่ล็อกอิน หรือยังไม่มีความสนใจ/ที่อยู่)
+ * [PROCESS] เปลี่ยนบัญชี หรือบันทึกความชอบ → โหลดใหม่ทันที
+ * @param {?number} uid รหัสผู้ใช้ที่ล็อกอิน
  * @returns {{items:Array, featured:Array, counts:{total:number, products:number, works:number}, status:'loading'|'ready'|'error'}}
  */
-export function useExploreFeed() {
-  const [feed, setFeed] = useState({ items: [], featured: [], counts: { total: 0, products: 0, works: 0 }, status: 'loading' });
+export function useExploreFeed(uid) {
+  const rev = usePersonalRev();
+  const [feed, setFeed] = useState({ items: [], featured: [], personal: null, counts: { total: 0, products: 0, works: 0 }, status: 'loading' });
   useEffect(() => {
     let live = true;   // [PROCESS] ออกจากหน้าก่อนโหลดเสร็จ → ไม่ setState ใส่คอมโพเนนต์ที่ถูกถอดแล้ว
     fetch('/api/explore', { headers: { Accept: 'application/json' } })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
-      .then(d => live && setFeed({ items: d.items || [], featured: d.featured || [], counts: d.counts, status: 'ready' }))
+      .then(d => live && setFeed({ items: d.items || [], featured: d.featured || [], personal: d.personal || null, counts: d.counts, status: 'ready' }))
       .catch(() => live && setFeed(f => ({ ...f, status: 'error' })));
     return () => { live = false; };
-  }, []);
+  }, [uid, rev]);
   return feed;
 }
 

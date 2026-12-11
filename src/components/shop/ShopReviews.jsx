@@ -52,11 +52,11 @@ export default function ShopReviews({ code }) {
             <header><StarRow value={r.rating} /><b>{r.buyer}</b><time>{thDate(r.created_at)}</time>{r.material && <span className="rv-mat">{r.material}</span>}</header>
             <div className="rv-asp-line">{ASPECTS.map(([k, l]) => <span key={k}>{l} <b className="mono">{r[k]}</b>/5</span>)}</div>
             {r.comment && <p>{r.comment}</p>}
-            {r.photos.length > 0 && <div className="rv-pics">{r.photos.map(u => <button key={u} type="button" onClick={() => setZoom(u)} aria-label="ดูรูปขนาดใหญ่"><img src={u} alt="รูปชิ้นงานจากลูกค้า" loading="lazy" /></button>)}</div>}
+            {r.photos.length > 0 && <div className="rv-pics">{r.photos.map(u => <button key={u} type="button" onClick={() => setZoom(u)} aria-label="ดูรูปขนาดใหญ่"><img decoding="async" src={u} alt="รูปชิ้นงานจากลูกค้า" loading="lazy" /></button>)}</div>}
           </li>
         ))}
       </ol>
-      {zoom && <div className="map-wrap" onPointerDown={() => setZoom(null)}><img className="rv-zoom" src={zoom} alt="รูปชิ้นงานจากลูกค้า" /></div>}
+      {zoom && <div className="map-wrap" onPointerDown={() => setZoom(null)}><img loading="lazy" decoding="async" className="rv-zoom" src={zoom} alt="รูปชิ้นงานจากลูกค้า" /></div>}
     </div>
   );
 }

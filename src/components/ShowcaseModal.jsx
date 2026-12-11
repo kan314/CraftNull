@@ -16,6 +16,8 @@ import ArtSVG from './ArtSVG.jsx';
 import { Modal } from './Chrome.jsx';
 import { CubeIcon, PinIcon } from './Icons.jsx';
 import { ShopLogo, TierBadge } from './ShopBits.jsx';
+import { ClientCard } from './ClientCard.jsx';
+import { CollabCard } from './CollabBits.jsx';   // ผลงานความร่วมมือกับลูกค้า (server/collab.js)
 
 /* Popup for one showcase piece: who printed it, who hired them, the spec, and a jump to the 3D quote. */
 import { HeartButton } from './ProductBits.jsx';
@@ -33,6 +35,7 @@ export default function ShowcaseModal({ item, onClose, onSameCategory }) {
               <span className="m-shop-t"><span className="nm">{s.shop_name}</span><span className="sub"><TierBadge tier={s.quality_tier} />{loc && <><PinIcon /> {loc}</>}</span></span>
               <span className="go">ดูโปรไฟล์ร้าน ›</span>
             </Link>
+            {item.collab ? <CollabCard item={item} shop={s} /> : <ClientCard item={item} />}
             <div className="m-title"><h2 id="mTitle" style={{ fontSize: 24 }}>{item.title}</h2>
               <HeartButton className="m-heart" entry={{ kind: 'work', id: item.showcase_id, shop_code: s.shop_code, title: item.title, image: item.image_url || null }} /></div>
             {item.client && (

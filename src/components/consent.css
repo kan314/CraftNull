@@ -1,0 +1,12 @@
+/**
+ * @file src/components/consent.css
+ * @description สไตล์ช่องติ๊กยอมรับเงื่อนไข (Clickwrap) ใช้ใน src/components/Consent.jsx
+ * @access Public
+ * @dependencies src/styles/global.css (ตัวแปรสี)
+ */
+.consent { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.65; color: var(--text-2); cursor: pointer; }
+.consent input { margin-top: 4px; width: 18px; height: 18px; flex: none; accent-color: var(--blue); }
+.consent a { color: var(--blue); text-decoration: underline; }
+.consent.is-err { color: var(--err-ink); }
+.consent-err { margin: 6px 0 0 28px; font-size: 13.5px; color: var(--err-ink); }
+

@@ -4,9 +4,11 @@
  *              แล้วเลือกการ์ด "แนะนำ" / "ราคาดีที่สุด" และสรุปว่าวัสดุแต่ละชนิดมีร้านพิมพ์ได้กี่ร้าน
  * @access Public (โค้ดฝั่งเบราว์เซอร์)
  * @dependencies ผลจาก POST /api/shops/recommend (server/recommend.js — คะแนน Weight Score),
- *               GET /api/queues (คิวงาน), src/lib/shipping.js (ค่าส่ง), src/lib/pricing.js (เครื่องที่รองรับวัสดุ)
+ *               GET /api/queues (คิวงาน), src/lib/shipping.js (ค่าส่ง), src/lib/pricing.js (เครื่องที่รองรับวัสดุ),
+ *               src/lib/ship-date.js (วันพร้อมส่ง / วันถึงมือ)
  */
-import { addDays, distanceKm, EMPTY_QUEUE, readyAt, transitDays } from './queues.js';
+import { distanceKm, EMPTY_QUEUE } from './queues.js';
+import { arriveAt, shipPlan } from './ship-date.js';
 import { deliveryOptions } from './shipping.js';
 import { MATERIAL_LIST } from '../data/catalog.js';
 import { machineCan, machinesOf } from './pricing.js';
@@ -35,8 +37,11 @@ export function rankShops({ rows, byShop, recBy, prov, place, deliv, qty }) {
     const ship = sc?.shipping || deliveryOptions(r.s, place, r.q.grams * qty);
     // ร้านไม่มีวิธีที่ลูกค้าเลือก → ใช้วิธีที่ร้านมี (ขนส่งก่อน)
     const method = ship[deliv] ? deliv : ship.courier ? 'courier' : 'dropoff', fee = ship[method]?.fee || 0;
-    const ready = readyAt(queue.wait_h, r.q.hours * qty);   // รอคิว + เวลาพิมพ์
-    return { ...r, queue, km, sc, ship, method, fee, grand: r.q.total + fee, ready, eta: addDays(ready, method === 'dropoff' ? 0 : transitDays(km)) };
+    // [PROCESS] พร้อมส่ง = รอคิว + เวลาพิมพ์ + เวลาเตรียมงานของร้าน → เลื่อนตามเวลาตัดรอบ / วันหยุดของร้าน
+    // [RULE] จังหวัดเดียวกัน +1 วัน / ข้ามจังหวัดหรือไม่รู้จังหวัด +2 วัน / นัดรับ = วันพร้อมส่ง
+    const ready = shipPlan({ waitH: queue.wait_h, printH: r.q.hours * qty, shop: r.s }).ship;
+    const sameProv = sc ? sc.same_province : (prov && r.s.province ? prov === r.s.province : null);
+    return { ...r, queue, km, sc, ship, method, fee, grand: r.q.total + fee, ready, eta: arriveAt(ready, method, sameProv) };
   }).sort((a, b) => (a.q.total ? 0 : 1) - (b.q.total ? 0 : 1) || (a.sc && b.sc ? a.sc.rank - b.sc.rank : (a.sc ? 0 : 1) - (b.sc ? 0 : 1))
     || (a.eta && b.eta ? a.eta - b.eta : 0) || (a.km ?? 9999) - (b.km ?? 9999) || a.queue.wait_h - b.queue.wait_h);
 }

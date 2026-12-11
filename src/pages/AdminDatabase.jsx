@@ -24,8 +24,10 @@ import { Link } from 'react-router-dom';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../lib/toast.jsx';
+import CraftNullLogo from '../components/CraftNullLogo.jsx';
 import { SudoPasswordModal, useSudo } from '../components/SudoPasswordModal.jsx';
 import { Countdown, EditModal, EXAMPLES } from '../components/admin-db/adb-parts.jsx';
+import { DeleteModal, PasswordModal } from '../components/admin-db/AdbRowActions.jsx';
 import AdbSide from '../components/admin-db/AdbSide.jsx';import AdbAllTables from '../components/admin-db/AdbAllTables.jsx';import AdbSql from '../components/admin-db/AdbSql.jsx';import AdbEditTable from '../components/admin-db/AdbEditTable.jsx';
 import AdbStatus from '../components/admin-db/AdbStatus.jsx';import AdbUsers from '../components/admin-db/AdbUsers.jsx';
 import CatalogEditModal from '../components/admin-db/CatalogEditModal.jsx';
@@ -51,6 +53,7 @@ export default function AdminDatabase() {
   const [offset, setOffset] = useState(0);
   const [live, setLive] = useState(true);
   const [editing, setEditing] = useState(null);
+  const [pwRow, setPwRow] = useState(null), [delRow, setDelRow] = useState(null);   // ตั้งรหัสผ่านใหม่ / ลบแถว
   const [err, setErr] = useState('');
   const seq = useRef(0);
   // แท็บ "ทุกตาราง" / "เขียน SQL" (อ่านอย่างเดียว)
@@ -104,10 +107,10 @@ export default function AdminDatabase() {
     return () => clearTimeout(t);
   }, [unlocked, loadView]);
   useEffect(() => {
-    if (!unlocked || !live || editing || sudo.open || mode !== 'edit') return;
+    if (!unlocked || !live || editing || pwRow || delRow || sudo.open || mode !== 'edit') return;
     const t = setInterval(() => { loadView(); loadTables(); }, LIVE_MS);
     return () => clearInterval(t);
-  }, [unlocked, live, editing, sudo.open, mode, loadView, loadTables]);
+  }, [unlocked, live, editing, pwRow, delRow, sudo.open, mode, loadView, loadTables]);
   // สิทธิ์หมดอายุ 15 นาที → ล็อกหน้าเอง
   useEffect(() => {
     if (!expires) return;
@@ -128,6 +131,25 @@ export default function AdminDatabase() {
       toast(`บันทึก ${view.table} แถว ${row[view.pk]} แล้ว และจดลง admin_audit_logs`);
       loadView(); loadTables(); loadSudo();
     }, { title: 'ยืนยันการบันทึกข้อมูล', purpose: 'db_write', desc: `แก้ไขตาราง ${view.table} ${Object.keys(changes).length} ช่อง — ทุกการบันทึกถูกจดใน admin_audit_logs` });
+  };
+  // [PROCESS] ตั้งรหัสผ่านใหม่ / ลบแถว: ใส่รหัสผู้ดูแล (Sudo) ทุกครั้ง → เซิร์ฟเวอร์จด admin_audit_logs (server/admin-row-actions.js)
+  const resetPw = body => {
+    const row = pwRow;
+    return sudo.run(async () => {
+      const out = await api(`/api/admin/database/users/${encodeURIComponent(row.id)}/reset-password`, { body });
+      setPwRow(null);
+      toast(`ตั้งรหัสผ่านใหม่ให้ผู้ใช้ ${row.id} แล้ว${out.sessions_revoked ? ` (ออกจากระบบ ${out.sessions_revoked} เครื่อง)` : ''}`);
+      loadSudo();
+    }, { title: 'ยืนยันการตั้งรหัสผ่านใหม่', purpose: 'db_write', desc: `ผู้ใช้ ${row.id} ${row.name || ''} — จดลง admin_audit_logs โดยไม่เก็บรหัสผ่าน` });
+  };
+  const removeRow = () => {
+    const row = delRow, id = row[view.pk];
+    return sudo.run(async () => {
+      await api(`/api/admin/database/table/${view.table}/${encodeURIComponent(id)}`, { method: 'DELETE', body: {} });
+      setDelRow(null);
+      toast(`ลบ ${view.table} แถว ${id} แล้ว และจดลง admin_audit_logs`);
+      loadView(); loadTables(); loadSudo();
+    }, { title: 'ยืนยันการลบข้อมูล', purpose: 'db_write', desc: `ลบตาราง ${view.table} แถว ${view.pk} = ${id} — ย้อนกลับไม่ได้` });
   };
   // [PROCESS] บันทึกแคตตาล็อกกลาง: ใส่รหัสผู้ดูแล (Sudo) → POST/PATCH → โหลดหน้าตารางเดิมใหม่
   const saveCatalog = body => {
@@ -162,7 +184,7 @@ export default function AdminDatabase() {
   return (
     <div className="pg-adb">
       <header className="adb-top">
-        <Link to="/" className="adb-brand">Craft<b>Null</b></Link>
+        <Link to="/" className="adb-brand"><CraftNullLogo size={22} /></Link>
         <h1>คอนโซลฐานข้อมูล</h1>
         <span className="adb-kind">Super Admin • {user.name}</span>
         {dbKind && <span className="adb-kind mono">{dbKind === 'pglite' ? 'PGlite (ในเครื่อง)' : 'PostgreSQL'}</span>}
@@ -170,6 +192,10 @@ export default function AdminDatabase() {
           ? <span className="adm-sudo">สิทธิ์เหลือ <Countdown until={expires} /></span>
           : <span className="adm-sudo is-off">ล็อกอยู่</span>}
         <Link to="/admin/promos" className="btn btn-sm btn-secondary">โค้ดส่วนลด</Link>
+        <Link to="/admin/qc-appeals" className="btn btn-sm btn-secondary">คำร้อง AI QC</Link>
+        <Link to="/admin/disputes" className="btn btn-sm btn-secondary">เรื่องแจ้งปัญหา</Link>
+        <Link to="/admin/clients" className="btn btn-sm btn-secondary">ลูกค้าองค์กร</Link>
+        <Link to="/admin/hero-3d" className="btn btn-sm btn-secondary">โมเดล 3D หน้าแรก</Link>
         <button type="button" className="btn btn-sm btn-secondary adm-lock" onClick={lockNow} disabled={!unlocked}>ล็อกสิทธิ์ทันที (Lock Session)</button>
       </header>
 
@@ -191,7 +217,8 @@ export default function AdminDatabase() {
           {mode === 'sql' && <AdbSql sql={sql} setSql={setSql} runSql={runSql} busy={busy} sqlErr={sqlErr} result={result} />}
 
           {mode === 'edit' && <AdbEditTable current={current} q={q} setQ={setQ} col={col} setCol={setCol} val={val} setVal={setVal} setOffset={setOffset}
-            live={live} setLive={setLive} err={err} view={view} pageEnd={pageEnd} filterCols={filterCols} setEditing={setEditing} />}
+            live={live} setLive={setLive} err={err} view={view} pageEnd={pageEnd} filterCols={filterCols} setEditing={setEditing}
+            meId={user?.id} onPassword={setPwRow} onDelete={setDelRow} />}
 
           {mode === 'users' && <AdbUsers onErr={handle} paused={sudo.open} />}
         </div>
@@ -202,6 +229,8 @@ export default function AdminDatabase() {
         desc="ใส่รหัสผ่านผู้ดูแล (Admin PIN) เพื่อเปิดคอนโซลฐานข้อมูล สิทธิ์มีอายุ 15 นาที"
         onClose={() => setGate(false)} onVerified={onUnlocked} />
       {view && <EditModal view={view} row={editing} onClose={() => setEditing(null)} onSave={save} />}
+      <PasswordModal row={pwRow} onClose={() => setPwRow(null)} onSave={resetPw} />
+      {view && <DeleteModal view={view} row={delRow} onClose={() => setDelRow(null)} onConfirm={removeRow} />}
       <CatalogEditModal target={catEdit} onClose={() => setCatEdit(null)} onSave={saveCatalog} />
       {sudo.modal}
     </div>

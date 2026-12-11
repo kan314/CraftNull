@@ -54,18 +54,21 @@ function resetMail(name, link) {
   return { subject: 'ตั้งรหัสผ่านใหม่ — CraftNull', text, html };
 }
 
-/* บัญชีที่สมัครด้วย Google/Facebook ไม่มีรหัสผ่านให้ตั้ง → ส่งอีเมลบอกวิธีเข้าแทน */
+/* บัญชีที่สมัครด้วย Google/LINE ไม่มีรหัสผ่านให้ตั้ง → ส่งอีเมลบอกวิธีเข้าแทน */
 function socialMail(name, provider, site) {
-  const via = provider === 'google' ? 'Google' : 'Facebook';
+  const via = provider === 'google' ? 'Google' : 'LINE';
   const text = `สวัสดีคุณ ${name}\n\nบัญชี CraftNull ของคุณเข้าสู่ระบบด้วย ${via} จึงไม่มีรหัสผ่านแยกให้ตั้งใหม่\nกดปุ่ม "ดำเนินการต่อด้วย ${via}" ที่หน้าเข้าสู่ระบบได้เลย: ${site}/login\n\n— CraftNull`;
   return { subject: 'วิธีเข้าสู่ระบบ CraftNull', text, html: `<div style="font-family:Arial,sans-serif;line-height:1.65;color:#0F172A">${esc(text).replace(/\n/g, '<br>')}</div>` };
 }
+
+/* [RULE] ปุ่ม Facebook เลิกใช้แล้ว บัญชีเก่าที่มีอีเมลให้ตั้งรหัสผ่านทางอีเมล แล้วย้ายเป็นบัญชีอีเมล (ข้อมูลเดิมอยู่ครบ) */
+const RESETTABLE = `('local', 'facebook')`;
 
 async function findToken(db, token) {
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{40,60}$/.test(token)) return null;
   const { rows: [r] } = await db.query(
     `SELECT r.user_id, u.email, u.name FROM password_resets r JOIN users u ON u.id = r.user_id
-      WHERE r.token_hash = $1 AND r.used_at IS NULL AND r.expires_at > now() AND u.provider = 'local'`,
+      WHERE r.token_hash = $1 AND r.used_at IS NULL AND r.expires_at > now() AND u.provider IN ${RESETTABLE}`,
     [sha256(token)]);
   return r || null;
 }
@@ -87,9 +90,9 @@ export async function handlePasswordReset(db, req, res, parts) {
     const site = siteUrl(req);
     if (!ipOver && !mailOver && site) {
       const { rows: [u] } = await db.query(
-        `SELECT id, name, provider FROM users WHERE lower(email) = $1 AND provider IN ('local', 'google', 'facebook')
-          ORDER BY (provider = 'local') DESC, id LIMIT 1`, [email]);
-      if (u?.provider === 'local') {
+        `SELECT id, name, provider FROM users WHERE lower(email) = $1 AND provider IN ('local', 'google', 'line', 'facebook')
+          ORDER BY (provider = 'local') DESC, (provider = 'facebook'), id LIMIT 1`, [email]);
+      if (u?.provider === 'local' || u?.provider === 'facebook') {
         const token = randomBytes(32).toString('base64url');
         await db.query('UPDATE password_resets SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [u.id]);
         await db.query(`INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES ($1, $2, now() + interval '${TTL_MIN} minutes')`, [sha256(token), u.id]);
@@ -119,7 +122,14 @@ export async function handlePasswordReset(db, req, res, parts) {
   // ใช้ลิงก์ (กันกดซ้ำพร้อมกัน: มีแค่คำขอเดียวที่เปลี่ยน used_at ได้)
   const { rowCount } = await db.query('UPDATE password_resets SET used_at = now() WHERE token_hash = $1 AND used_at IS NULL', [sha256(body.token)]);
   if (!rowCount) throw new HttpError(410, BAD_LINK);
-  await db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [await hashPassword(pw), r.user_id]);
+  const hash = await hashPassword(pw);
+  await db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, r.user_id]);
+  // [PROCESS] ย้ายบัญชี Facebook เก่า → บัญชีอีเมล (ข้ามถ้ามีคนสมัครด้วยอีเมลนี้ไปแล้ว)
+  const { rows: [left] } = await db.query(
+    `UPDATE users u SET provider = 'local', provider_id = lower(u.email)
+      WHERE u.id = $1 AND u.provider = 'facebook' AND NOT EXISTS (SELECT 1 FROM users x WHERE x.provider = 'local' AND x.provider_id = lower(u.email))
+      RETURNING u.id`, [r.user_id]);
+  if (left) console.log(`[reset] ย้ายบัญชีผู้ใช้ #${left.id} จาก Facebook เป็นอีเมล`);
   await db.query('UPDATE password_resets SET used_at = now() WHERE user_id = $1 AND used_at IS NULL', [r.user_id]);
   await db.query('DELETE FROM sessions WHERE user_id = $1', [r.user_id]);   // เตะออกทุกเครื่อง
   await startSession(db, req, res, r.user_id);

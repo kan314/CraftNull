@@ -8,7 +8,6 @@ body:has(.pg-adb) { background: var(--paper); }
 .pg-adb { min-height: 100vh; display: flex; flex-direction: column; }
 .pg-adb .adb-top { display: flex; align-items: center; gap: 12px; padding: 14px 24px; background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
 .pg-adb .adb-brand { font-weight: 700; font-size: 17px; color: var(--text); text-decoration: none; margin-right: 8px; }
-.pg-adb .adb-brand b { color: var(--text-3); font-weight: 700; }
 .pg-adb .adb-top h1 { font-size: 17px; font-weight: 600; }
 .pg-adb .adb-kind { font-size: 12.5px; color: var(--text-2); background: var(--mist); padding: 2px 8px; border-radius: 6px; }
 .pg-adb .adb-ro { margin-left: auto; font-size: 12.5px; font-weight: 500; color: var(--blue); background: var(--blue-soft); padding: 3px 10px; border-radius: 999px; }

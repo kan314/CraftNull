@@ -11,7 +11,7 @@ export const CHANNELS = [
   { id: 'youtube', name: 'YouTube', handle: '@craftnull', href: 'https://youtube.com/@craftnull', use: 'สอนเตรียมไฟล์ เลือกวัสดุ และรีวิวงานพิมพ์', color: '#FF0000', cta: 'ดูช่อง' },
   { id: 'tiktok', name: 'TikTok', handle: '@craftnull', href: 'https://tiktok.com/@craftnull', use: 'คลิปสั้นงานพิมพ์จริงจากร้านในเครือข่าย', color: '#111111', cta: 'ดูคลิป' },
   { id: 'instagram', name: 'Instagram', handle: '@craftnull', href: 'https://instagram.com/craftnull', use: 'แกลเลอรีผลงานพิมพ์ 3D', color: '#E1306C', cta: 'ติดตาม' },
-  { id: 'email', name: 'อีเมล', handle: 'hello@craftnull.com', href: 'mailto:hello@craftnull.com', use: 'ธุรกิจ พาร์ตเนอร์ และเอกสาร', color: '#1E4FD8', cta: 'ส่งอีเมล' },
+  { id: 'email', name: 'อีเมล', handle: '', href: 'mailto:contact@craftnull.com', use: 'ธุรกิจ พาร์ตเนอร์ และเอกสาร', color: '#1E4FD8', cta: 'ส่งอีเมล' },
 ];
-export const HOURS = 'ทุกวัน 9:00–21:00 น.';
+export const HOURS = 'ทุกวัน 8:00–24:00 น.';
 // ข้อมูลช่องทางติดต่อและลิงก์สังคมสำหรับส่วนติดต่อหรือส่วนท้ายของเว็บ

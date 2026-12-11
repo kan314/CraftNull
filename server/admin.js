@@ -33,9 +33,11 @@
  *   GET   /api/admin/database/tables
  *   GET   /api/admin/database/table/:name?q=&col=&val=&offset=&limit=
  *   PATCH /api/admin/database/table/:name/:id { changes: { คอลัมน์: ค่า } }   → บันทึก admin_audit_logs ทุกครั้ง
+ *   GET /table/:name/:id/impact, DELETE /table/:name/:id, POST /users/:id/reset-password → server/admin-row-actions.js (Sudo ทุกครั้ง)
  *   POST  /api/admin/database/catalog/:table            เพิ่มแถว materials_catalog / printer_catalog (Sudo ทุกครั้ง)
  *   PATCH /api/admin/database/catalog/:table/:code|:id  แก้แถวแคตตาล็อก (แก้รหัสหลักไม่ได้) → admin_audit_logs + โหลดราคาใหม่
  */
+import { deleteRow, impactOf, resetUserPassword } from './admin-row-actions.js';
 import { randomBytes } from 'node:crypto';
 import { audit, MAX_FAILS, requireSudo, requireSuper, SUDO_COOKIE, SUDO_SEC } from './admin-guard.js';
 import { cookies, HttpError, json, readJson, setCookie, text } from './http.js';
@@ -201,7 +203,16 @@ export async function handleAdmin(db, req, res, url, parts) {
       await loadPricing(db, true);   // หน้าประเมินราคา / สต็อกร้าน ใช้แคตตาล็อกใหม่ทันที
       return json(res, req.method === 'POST' ? 201 : 200, out), true;
     }
+    // ตั้งรหัสผ่านใหม่ให้ผู้ใช้ (ไม่เห็นรหัสเดิม) — server/admin-row-actions.js
+    if (req.method === 'POST' && parts[2] === 'users' && parts[4] === 'reset-password' && parts.length === 5) {
+      return json(res, 200, await resetUserPassword(db, req, user, parts[3], await readJson(req))), true;
+    }
     if (parts[2] === 'table' && Object.hasOwn(TABLES, name)) {
+      if (req.method === 'GET' && parts.length === 6 && parts[5] === 'impact') {
+        await requireSudo(db, req, user);
+        return json(res, 200, await impactOf(db, user, name, text(parts[4], 60))), true;
+      }
+      if (req.method === 'DELETE' && parts.length === 5) return json(res, 200, await deleteRow(db, req, user, name, text(parts[4], 60))), true;
       if (req.method === 'GET' && parts.length === 4) {
         await requireSudo(db, req, user);
         return json(res, 200, await listTable(db, name, url.searchParams)), true;

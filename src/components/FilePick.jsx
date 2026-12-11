@@ -34,7 +34,7 @@ export default function FilePick({ id, inputRef, accept, file, onPick, kind = 'm
     <div className={`fpick${file ? ' has-file' : ''}${over ? ' is-over' : ''}${disabled ? ' is-off' : ''}${busy ? ' is-busy' : ''}`}
       onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}>
       <label className="fpick-main" htmlFor={id}>
-        <span className="fpick-ic" aria-hidden="true">{thumb ? <img src={thumb} alt="" /> : ICONS[kind]}</span>
+        <span className="fpick-ic" aria-hidden="true">{thumb ? <img loading="lazy" decoding="async" src={thumb} alt="" /> : ICONS[kind]}</span>
         <span className="fpick-txt">
           {file ? <>
             <b className="fpick-name">{file.name}</b>

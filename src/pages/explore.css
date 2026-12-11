@@ -36,7 +36,7 @@
 .pg-explore .f-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px;
   border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--text-2); font-size: 14px; cursor: pointer; }
 .pg-explore .f-toggle:hover, .pg-explore .f-toggle[aria-expanded="true"] { color: var(--text); border-color: var(--line-2); }
-.pg-explore .f-toggle b { min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--blue); color: #fff; font-size: 12px; font-weight: 600; }
+.pg-explore .f-toggle b { min-width: 20px; height: 20px; border-radius: 10px; display: grid; place-items: center; background: var(--blue); color: var(--on-primary); font-size: 12px; font-weight: 600; }
 /* the panel drops down under the search box */
 .pg-explore .f-panel { position: absolute; left: 0; right: 0; top: calc(100% - 4px); z-index: 5; display: grid; gap: 14px; padding: 18px 20px 16px;
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 48px -24px rgba(15,23,41,.35); }
@@ -89,7 +89,7 @@
 .pg-explore .xc-tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .pg-explore .xc-tag { padding: 3px 9px; border-radius: 6px; background: rgba(255,255,255,.94); color: var(--text); font-size: 12px; font-weight: 600; }
 .pg-explore .xc-tag.mono { font-weight: 500; }
-.pg-explore .xc-tag.tier-pro { background: var(--blue); color: #fff; }
+.pg-explore .xc-tag.tier-pro { background: var(--blue); color: var(--on-primary); }
 .pg-explore .xc-foot { display: grid; gap: 10px; }
 .pg-explore .xc-name { display: grid; gap: 2px; }
 .pg-explore .xc-name strong { color: #fff; font-size: 15px; font-weight: 600; line-height: 1.4; text-shadow: 0 1px 3px rgba(0,0,0,.35); }
@@ -151,7 +151,7 @@
 .dw-shop small { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--text-2); font-size: 13px; }
 .dw-shop small svg { width: 13px; height: 13px; }
 .dw-tier { padding: 1px 8px; border-radius: 6px; background: var(--mist); color: var(--text-2); font-weight: 600; font-size: 12px; }
-.dw-tier.tier-pro { background: var(--blue); color: #fff; }
+.dw-tier.tier-pro { background: var(--blue); color: var(--on-primary); }
 .dw-go { margin-left: auto; font-size: 13.5px; color: var(--blue); font-weight: 600; white-space: nowrap; }
 .dw-spec { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .dw-spec div { padding: 12px 14px; }
@@ -220,3 +220,7 @@ html[data-theme="cyber"] .pg-explore .xc-price, html[data-theme="cyber"] .pg-exp
 .pg-explore .feat-t b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pg-explore .feat-t small { font-size: 12px; color: var(--text-2); }
 .pg-explore .feat-wrap { padding-top: 16px; }
+/* ป้าย Collab กับลูกค้า (ExploreCards.jsx) — เหลืองอำพัน ตัวอักษรเข้ม อ่านชัดบนรูป */
+.pg-explore .xc-collab { display: inline-flex; align-items: center; gap: 5px; justify-self: start; margin-bottom: 6px; padding: 2px 10px 2px 3px; border-radius: 999px;
+  background: rgba(251, 191, 36, .95); color: #0F172A; font-size: 12px; font-weight: 600; line-height: 1.6; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+

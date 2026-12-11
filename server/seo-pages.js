@@ -12,6 +12,7 @@
  * [RULE] ร้านที่ซ่อนที่ตั้งไม่ขึ้นในหน้าจังหวัด (ไม่เปิดเผยที่ตั้งทางอ้อม) / ร้านทดสอบไม่ขึ้นที่ไหนเลย
  * [RULE] เรียงร้าน: คิวว่างก่อน (queueScore) → ร้านเล็ก/ร้านใหม่ก่อน → ดาว Bayesian → ร้านที่เปิดรับงานก่อนเสมอ
  */
+import { ENABLE_DESIGNER_BETA } from '../src/lib/feature-flags.js';
 import { json } from './http.js';
 import { ITEM_SQL, itemOut, SHOP_COLS, shopOut } from './showcase.js';
 import { materialsByShop } from './recommend.js';
@@ -123,7 +124,7 @@ export async function sitemapEntries(db) {
   const mats = [...new Set(shops.flatMap(s => s.materials))];
   const techs = Object.entries(TECH_SLUGS).filter(([, t]) => mats.some(m => MATERIAL_INFO[m]?.technology === t.tech)).map(([k]) => k);
   return [
-    { loc: '/', priority: '1.0' }, { loc: '/explore', priority: '0.8' }, { loc: '/quote', priority: '0.8' }, { loc: '/sell', priority: '0.5' },
+    { loc: '/', priority: '1.0' }, { loc: '/explore', priority: '0.8' }, { loc: '/quote', priority: '0.8' }, ...(ENABLE_DESIGNER_BETA ? [{ loc: '/designers', priority: '0.6' }] : []), { loc: '/cnc', priority: '0.4' }, { loc: '/alliance', priority: '0.4' }, { loc: '/sell', priority: '0.5' },
     ...provs.map(s => ({ loc: `/shops/province/${s}`, priority: '0.7' })),
     ...[...mats.map(materialSlug), ...techs].map(s => ({ loc: `/shops/material/${s}`, priority: '0.6' })),
     ...shops.map(s => ({ loc: `/shop/${encodeURIComponent(s.shop_code)}`, priority: '0.6' })),

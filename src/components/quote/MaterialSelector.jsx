@@ -1,11 +1,12 @@
 /**
  * @file src/components/quote/MaterialSelector.jsx
- * @description ขั้นเลือกวัสดุในหน้า /quote: แท็บเทคโนโลยี (FDM / SLA / SLS) + การ์ดวัสดุ 3 ตัวแรกที่มีร้าน + ปุ่มกางดูเพิ่ม
+ * @description ขั้นเลือกวัสดุในหน้า /quote: การ์ดวัสดุ FDM 3 ตัวแรกที่มีร้าน + ปุ่ม "ดูวัสดุอื่น" (แท็บ FDM / SLA / SLS / CNC และคุณสมบัติวัสดุ)
  *              และ MaterialGuide คุณสมบัติวัสดุแบบพับเก็บ
  * @access Public
  * @dependencies materials_catalog (ผ่าน src/data/catalog.js — MATERIAL_INFO / MATERIAL_LIST / TECHS)
  */
 import { useState } from 'react';
+import CncTab from '../cnc/CncTab.jsx';
 import { MATERIAL_INFO, MATERIAL_LIST, techOf, TECHS } from '../../data/catalog.js';
 
 /** แสดงวัสดุที่มีร้านพร้อมพิมพ์กี่ตัวก่อนกด "ดูวัสดุเพิ่มเติม" */
@@ -13,7 +14,7 @@ const SHOW_FIRST = 3;
 const RATES = [['strength', 'ความแข็งแรง'], ['heat', 'ทนความร้อน'], ['uv', 'ทนแดด UV'], ['flex', 'ความยืดหยุ่น']];
 
 /**
- * [RULE] เรียง "วัสดุที่มีร้านพร้อมพิมพ์" ขึ้นก่อน (ร้านมากก่อน) แสดงแค่ 3 ตัวแรกที่มีร้าน ที่เหลือซ่อนในปุ่ม "+ ดูวัสดุเพิ่มเติม"
+ * [RULE] เรียง "วัสดุที่มีร้านพร้อมพิมพ์" ขึ้นก่อน (ร้านมากก่อน) แสดงแค่ 3 ตัวแรกที่มีร้าน ที่เหลือซ่อนในปุ่ม "+ ดูวัสดุอื่น"
  * [RULE] วัสดุที่ยังไม่มีร้านรับยังกดเลือกดูสเปกและราคาประเมินได้ — สั่งซื้อไม่ได้จนกว่าจะมีร้านเปิดให้บริการ
  * @param {object} props
  * @param {string} props.value รหัสวัสดุที่เลือก เช่น PLA
@@ -23,13 +24,12 @@ const RATES = [['strength', 'ความแข็งแรง'], ['heat', 'ท�
 export default function MaterialSelector({ value, avail, onPick }) {
   const tech = techOf(value);
   const [more, setMore] = useState(false);
-  const order = MATERIAL_LIST.filter(c => techOf(c) === tech);
-  const all = [...order].sort((a, b) => (avail[b]?.n || 0) - (avail[a]?.n || 0) || order.indexOf(a) - order.indexOf(b));
-  const top = all.filter(c => avail[c]?.n).slice(0, SHOW_FIRST);
-  const rest = all.filter(c => !top.includes(c));
-  // ยังไม่มีวัสดุที่มีร้านในเทคโนโลยีนี้ หรือวัสดุที่เลือกอยู่ในส่วนที่ซ่อน → กางให้เห็นเลย
-  const open = more || !top.length || !top.includes(value);
-  const list = open ? all : top;
+  const byShops = t => { const order = MATERIAL_LIST.filter(c => techOf(c) === t); return [...order].sort((a, b) => (avail[b]?.n || 0) - (avail[a]?.n || 0) || order.indexOf(a) - order.indexOf(b)); };
+  // [PROCESS] แถวหลัก = FDM ที่มีร้าน 3 ตัว (ยังไม่มีร้านเลย = 3 ตัวแรก) / เลือกวัสดุอื่นไว้แล้วพับ → แสดงตัวนั้นต่อท้าย
+  const fdm = byShops('FDM'), live = fdm.filter(c => avail[c]?.n);
+  const top = (live.length ? live : fdm).slice(0, SHOW_FIRST);
+  const main = more || top.includes(value) ? top : [...top, value];
+  const rest = byShops(tech).filter(c => !top.includes(c));
   const techShops = t => new Set(MATERIAL_LIST.filter(c => techOf(c) === t).flatMap(c => avail[c]?.shops || [])).size;
   // เปลี่ยนเทคโนโลยี → เลือกวัสดุตัวแรกที่มีร้านให้อัตโนมัติ
   const pickTech = t => {
@@ -37,39 +37,39 @@ export default function MaterialSelector({ value, avail, onPick }) {
     const opts = MATERIAL_LIST.filter(c => techOf(c) === t);
     onPick(opts.find(c => avail[c]?.n) || opts[0]);
   };
+  const card = c => {
+    const info = MATERIAL_INFO[c], a = avail[c] || { n: 0, colors: [] };
+    return (
+      <button key={c} type="button" role="radio" aria-checked={c === value} className={`mopt${a.n ? '' : ' is-none'}`} onClick={() => onPick(c)}>
+        <span className="mo-top"><b>{info.name}</b>
+          {a.colors.length > 0 && <span className="mo-dots" aria-hidden="true">{a.colors.slice(0, 4).map(h => <i key={h} style={{ background: h }} />)}</span>}
+        </span>
+        <span className="mo-tags">{info.tags.slice(0, 2).map(t => <span key={t}>{t}</span>)}</span>
+        <span className={`mo-av${a.n ? ' on' : ''}`}>{a.n ? `${a.n} ร้านพิมพ์ได้` : 'ยังไม่มีร้านให้บริการ'}</span>
+      </button>
+    );
+  };
   return (
-    <>
-      <div className="tech-tabs" role="tablist" aria-label="เทคโนโลยีการพิมพ์">
-        {Object.entries(TECHS).map(([k, label]) => {
-          const n = techShops(k);
-          return (
-            <button key={k} type="button" role="tab" aria-selected={k === tech} onClick={() => pickTech(k)}>
-              <b>{label}</b><small>{n ? `${n} ร้านให้บริการ` : 'ยังไม่มีร้าน'}</small>
-            </button>
-          );
-        })}
-      </div>
-      <div className="mgrid" role="radiogroup" aria-label={`วัสดุ ${TECHS[tech]}`}>
-        {list.map(c => {
-          const info = MATERIAL_INFO[c], a = avail[c] || { n: 0, colors: [] };
-          return (
-            <button key={c} type="button" role="radio" aria-checked={c === value} className={`mopt${a.n ? '' : ' is-none'}`} onClick={() => onPick(c)}>
-              <span className="mo-top"><b>{info.name}</b>
-                {a.colors.length > 0 && <span className="mo-dots" aria-hidden="true">{a.colors.slice(0, 4).map(h => <i key={h} style={{ background: h }} />)}</span>}
-              </span>
-              <span className="mo-tags">{info.tags.slice(0, 2).map(t => <span key={t}>{t}</span>)}</span>
-              <span className={`mo-av${a.n ? ' on' : ''}`}>{a.n ? `${a.n} ร้านพิมพ์ได้` : 'ยังไม่มีร้านให้บริการ'}</span>
-            </button>
-          );
-        })}
-      </div>
-      {top.length > 0 && rest.length > 0 && (!open || more) && (
-        <button type="button" className="m-more" aria-expanded={open} onClick={() => setMore(m => !m)}>
-          {open ? <>ซ่อนวัสดุเพิ่มเติม <span aria-hidden="true">▴</span></>
-            : <>+ ดูวัสดุเพิ่มเติม (เช่น {rest.slice(0, 5).join(', ')}) <span aria-hidden="true">▾</span></>}
-        </button>
-      )}
-    </>
+    <div>
+      <div className="mgrid is-top" role="radiogroup" aria-label="วัสดุยอดนิยม">{main.map(card)}</div>
+      <button type="button" className="m-more" aria-expanded={more} onClick={() => setMore(m => !m)}>
+        {more ? 'ซ่อนวัสดุอื่น' : '+ ดูวัสดุอื่น'} <span aria-hidden="true">{more ? '▴' : '▾'}</span></button>
+      {more && <div className="m-other">
+        <div className="tech-tabs" role="tablist" aria-label="เทคโนโลยีการพิมพ์">
+          {Object.entries(TECHS).map(([k, label]) => {
+            const n = techShops(k);
+            return (
+              <button key={k} type="button" role="tab" aria-selected={k === tech} onClick={() => pickTech(k)}>
+                <b>{label}</b><small>{n ? `${n} ร้านให้บริการ` : 'ยังไม่มีร้าน'}</small>
+              </button>
+            );
+          })}
+        </div>
+        <CncTab />
+        {rest.length > 0 && <div className="mgrid" role="radiogroup" aria-label={`วัสดุอื่น ${TECHS[tech]}`}>{rest.map(card)}</div>}
+        <MaterialGuide code={value} />
+      </div>}
+    </div>
   );
 }
 

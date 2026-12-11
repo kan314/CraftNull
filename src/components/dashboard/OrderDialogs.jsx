@@ -56,7 +56,8 @@ export default function OrderDialogs({ oa, shop: SHOP, can, labelFee, reload }) 
 
       <AiQcModal order={qcFor} onClose={() => { setQcFor(null); reload(); }}
         onPassed={async () => { setQcFor(null); await reload(); toast('ผ่านการตรวจคุณภาพแล้ว ปุ่มส่งของ/ออกใบปะหน้าพัสดุปลดล็อกแล้ว'); }}
-        onRecordFail={() => { const o = qcFor; setQcFor(null); reload(); setFailFor(o); }} />
+        onRecordFail={() => { const o = qcFor; setQcFor(null); reload(); setFailFor(o); }}
+        onAppealed={() => { reload(); toast('ส่งคำร้องแล้ว ทีมงานจะติดต่อกลับภายใน 3 ชม.'); }} />
       <dialog className="fl" ref={dlg} onClose={onFailClose}>
         <form method="dialog" style={{ display: 'grid', gap: 14 }}>
           <h2 style={{ fontSize: 20 }}>บันทึกงานพิมพ์เสีย</h2>

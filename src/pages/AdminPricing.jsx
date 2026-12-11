@@ -14,6 +14,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import CraftNullLogo from '../components/CraftNullLogo.jsx';
 import { useSudo } from '../components/SudoPasswordModal.jsx';
 import { api } from '../lib/api.js';
 import { useAuth } from '../lib/auth.jsx';
@@ -111,7 +112,7 @@ export default function AdminPricing() {
   return (
     <div className="pg-adb pg-apr">
       <header className="adb-top">
-        <Link to="/" className="adb-brand">Craft<b>Null</b></Link>
+        <Link to="/" className="adb-brand"><CraftNullLogo size={22} /></Link>
         <h1>ราคากลางขั้นต่ำของระบบ</h1>
         <span className="adb-kind">Super Admin • {user.name}</span>
         <Link to="/admin/database" className="apr-toplink">คอนโซลฐานข้อมูล</Link>

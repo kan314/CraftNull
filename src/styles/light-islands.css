@@ -1,0 +1,39 @@
+/**
+ * @file src/styles/light-islands.css
+ * @description ป้าย/กล่องที่พื้นสว่างคงที่ ให้ตัวหนังสือข้างในเข้มเสมอ แม้ธีม Cyber จะสั่งตัวหนังสือทั้งเว็บเป็นสีขาว
+ * @access Public
+ * @dependencies src/styles/global.css (ตัวแปรสีของธีม)
+ *
+ * [RULE] เพิ่มป้ายพื้นขาว/สีอ่อนแบบใส่รหัสสีตายตัว ต้องเพิ่มชื่อคลาสในสองรายการนี้ด้วย
+ */
+html[data-theme="cyber"] :is( .mp-badge, .mp-ctrl, .why-t .us, .seller-cta .btn-secondary, .tx-qc, .spl,
+  .cn-badge, .cl-logo, .cl-card, .cl-head, .xc-client, .cp-list, .cp-picked, .collab-card, .collab-tag, .collab-q,
+  .pg-explore .xc-tag:not(.tier-pro), .xc-ghost, .pc-heart, .cz-hint, .pq-code, .plan-badge, .dir-new,
+  .pg-orders .o-ship, .o-collab-pick label:not(.on), .o-collab-note, .o-collab-ext, .o-collab-code .mono,
+  .aq-score, .aq-fix, .td-info, .adm-target, .adm-impact, .adb-grid tbody tr:hover td,
+  .apc-tag, .apc-chips > button[aria-pressed="true"], .prn-brand, .prn-del, .prn-hits button:hover, .prn-hits button:focus-visible
+) {
+  --paper: #F8FAFC; --mist: #F1F5F9; --surface: #FFFFFF; --tint: #EFF6FF;
+  --text: #1E293B; --text-2: #475569; --text-3: #64748B;
+  --line: #E2E8F0; --line-2: #CBD5E1;
+  --blue: #1D4ED8; --blue-h: #1E40AF; --blue-soft: #EFF6FF; --on-primary: #FFFFFF; --cyan: #0E7490;
+  --ok: #047857; --ok-soft: #ECFDF5; --err: #DC2626; --err-ink: #B91C1C; --err-soft: #FEF2F2; --amber: #B45309; --amber-soft: #FFFBEB;
+  --logo: #09090B; color-scheme: light;
+}
+/* :where = น้ำหนัก 0 กล่องที่กำหนดสีตัวหนังสือเองอยู่แล้ว (เขียว/แดง/เหลือง) ยังใช้สีเดิม */
+:where(html[data-theme="cyber"]) :where( .mp-badge, .mp-ctrl, .why-t .us, .seller-cta .btn-secondary, .tx-qc, .spl,
+  .cn-badge, .cl-logo, .cl-card, .cl-head, .xc-client, .cp-list, .cp-picked, .collab-card, .collab-tag, .collab-q,
+  .pg-explore .xc-tag:not(.tier-pro), .xc-ghost, .pc-heart, .cz-hint, .pq-code, .plan-badge, .dir-new,
+  .pg-orders .o-ship, .o-collab-pick label:not(.on), .o-collab-note, .o-collab-ext, .o-collab-code .mono,
+  .aq-score, .aq-fix, .td-info, .adm-target, .adm-impact, .adb-grid tbody tr:hover td,
+  .apc-tag, .apc-chips > button[aria-pressed="true"], .prn-brand, .prn-del, .prn-hits button:hover, .prn-hits button:focus-visible
+) { color: var(--text); }
+
+/* พื้นอ่อนแบบโปร่ง พอทับพื้นดำแล้วกลายเป็นเทาขุ่น → ใช้สีเดิมแบบทึบ */
+html[data-theme="cyber"] :is(.pg-orders .o-ship, .td-info) { background: #EFF6FF; }
+html[data-theme="cyber"] .pg-orders .o-ship { color: var(--text-2); }
+html[data-theme="cyber"] .pg-orders .o-ship.ok { background: #ECFDF5; }
+html[data-theme="cyber"] .cl-card { background: #F8FAFC; color: var(--text); }
+html[data-theme="cyber"] .collab-card { background: #FFFBEB; }
+/* แถบท้ายการ์ดคำสั่งซื้อเป็นส่วนหนึ่งของการ์ดมืด */
+html[data-theme="cyber"] .pg-orders .o-foot { background: var(--mist); }

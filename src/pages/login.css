@@ -1,7 +1,7 @@
 /* =============================================================================
    login.css — สไตล์หน้าเข้าสู่ระบบ
    -----------------------------------------------------------------------------
-   กล่องกลางจอ: ปุ่ม Google/Facebook ฟอร์มอีเมล/เบอร์ และปุ่มบัญชีตัวอย่าง
+   กล่องกลางจอ: ปุ่ม Google/LINE ฟอร์มอีเมล/เบอร์ และปุ่มบัญชีตัวอย่าง
    ============================================================================= */
 .pg-login { background: var(--mist); min-height: calc(100vh - 64px); }
 .pg-login .lg { max-width: 460px; padding-top: 56px; padding-bottom: 72px; }
@@ -29,7 +29,7 @@ html[data-theme="cyber"] .pg-login .lg-tabs { background: var(--mist); border: 1
 html[data-theme="cyber"] .pg-login .lg-tabs button { border-radius: 0; }
 html[data-theme="cyber"] .pg-login .lg-tabs button[aria-selected="true"] { background: var(--blue); color: var(--on-primary); box-shadow: none; }
 
-/* sign in with Google / Facebook */
+/* sign in with Google / LINE */
 .pg-login .lg-social { display: grid; gap: 10px; }
 .pg-login .lg-sso { display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; width: 100%; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); font: inherit; font-size: 15px; font-weight: 600; color: var(--text); cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s; }
 .pg-login .lg-sso:hover { background: var(--paper); border-color: #94A3B8; box-shadow: var(--sh-1); }

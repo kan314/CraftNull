@@ -6,3 +6,5 @@ backups
 **/.env.pc
 **/.env.pi
 storage
+
+logs

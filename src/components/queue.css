@@ -5,12 +5,12 @@
 .qbadge.is-free i { width: 8px; height: 8px; border-radius: 50%; background: #10B981; box-shadow: 0 0 0 0 rgba(16,185,129,.5); animation: qpulse 1.6s infinite; flex: none; }
 @keyframes qpulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.55); } 70% { box-shadow: 0 0 0 7px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
 @media (prefers-reduced-motion: reduce) { .qbadge.is-free i { animation: none; } }
-.qt-toggle { display: inline-block; margin-top: 10px; padding: 0; border: 0; background: none; color: #1D4ED8; font-size: 12.5px; cursor: pointer; }
+.qt-toggle { display: inline-block; margin-top: 10px; padding: 0; border: 0; background: none; color: var(--blue); font-size: 12.5px; cursor: pointer; }
 .qt-toggle:hover { text-decoration: underline; }
 .qtable { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 12.5px; }
 .qtable th { text-align: left; font-weight: 500; color: var(--text-3); padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .qtable td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
-.qtable tr.is-run td:first-child { color: #1D4ED8; font-weight: 600; }
+.qtable tr.is-run td:first-child { color: var(--blue); font-weight: 600; }
 .qbar { display: inline-block; width: 46px; height: 5px; border-radius: 3px; background: var(--mist); margin-right: 6px; vertical-align: middle; overflow: hidden; }
 .qbar i { display: block; height: 100%; background: #1D4ED8; }
 .qt-empty { margin-top: 8px; font-size: 13px; color: var(--text-2); }

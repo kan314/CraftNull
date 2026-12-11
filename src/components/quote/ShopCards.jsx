@@ -1,6 +1,6 @@
 /**
  * @file src/components/quote/ShopCards.jsx
- * @description ส่วน "ร้านที่พิมพ์งานนี้" ในหน้า /quote: การ์ดร้านแนะนำ / ราคาดีที่สุด / ร้านที่ลูกค้าเลือก
+ * @description การ์ดร้านในหน้า /quote (ลิ้นชักเลือกร้าน / ปรับแต่งเพิ่มเติม): ร้านแนะนำ / ราคาดีที่สุด / ร้านที่ลูกค้าเลือก
  *              พร้อมราคารวมสุทธิ วันพร้อมส่ง ดาวรีวิว คะแนนแนะนำ และตารางคิว
  * @access Public
  * @dependencies ผลจัดอันดับจาก src/lib/shop-recommender.js, คะแนนจาก POST /api/shops/recommend (WEIGHTS / highlight / bonus ใน src/lib/recommend.js)
@@ -79,25 +79,5 @@ export function MatchCard({ m, kinds = ['rec'], save = 0, current, onPick }) {
         )}
       </div>
     </article>
-  );
-}
-
-/**
- * ส่วน "ร้านที่พิมพ์งานนี้" ทั้งกล่อง
- * [RULE] ร้านถูกล็อก (มาจากหน้าร้าน / ผลงานที่มีลิขสิทธิ์) → แสดงการ์ดร้านนั้นใบเดียว ไม่ชวนไปร้านอื่น
- */
-export function ShopSection({ ipLock, isSrc, locked, model, valid, avail, availStatus, noShops, match, cards, shopCode, onPick, lockCode, shop, lockedWhy }) {
-  const sub = ipLock ? (isSrc ? 'ร้านเจ้าของแบบ (ไฟล์ 3 มิติเป็นลิขสิทธิ์ของร้านนี้)' : 'ร้านที่ได้รับอนุญาตจากร้านเจ้าของแบบ')
-    : locked ? 'ร้านที่คุณเลือกจากหน้าร้าน' : model ? `${valid.length} จาก ${avail.length} ร้านในระบบพิมพ์ได้` : `${avail.length} ร้านในระบบ`;
-  const why = availStatus === 'loading' ? 'กำลังโหลดรายชื่อร้าน…' : availStatus === 'error' ? 'โหลดรายชื่อร้านไม่สำเร็จ ลองรีเฟรชหน้านี้'
-    : lockCode && shop.stub ? 'ไม่พบร้านนี้ในระบบ'
-    : model ? (lockedWhy ? `ร้านนี้พิมพ์งานนี้ไม่ได้: ${lockedWhy}` : 'ยังไม่มีร้านพิมพ์สเปกนี้ได้ ลองเปลี่ยนวัสดุหรือขนาดชิ้นงาน') : 'ใส่ไฟล์เพื่อดูราคา';
-  return (
-    <div className="opt"><h2>ร้านที่พิมพ์งานนี้ <span>{sub}</span></h2>
-      {noShops ? <div className="no-shops"><b>ยังไม่มีร้านค้าเปิดให้บริการในขณะนี้</b><span>ร้านพิมพ์ที่เปิดร้านกับ CraftNull จะแสดงที่นี่ทันที</span></div>
-        : locked ? (match ? <MatchCard m={match} /> : null)
-        : valid.length ? <div className="offers">{cards.map(c => <MatchCard key={c.m.s.shop_code} {...c} current={shopCode} onPick={onPick} />)}</div>
-        : <p className="muted" style={{ fontSize: 14 }}>{why}</p>}
-    </div>
   );
 }

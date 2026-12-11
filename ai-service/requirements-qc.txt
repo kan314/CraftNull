@@ -1,0 +1,21 @@
+# CraftNull QC engine (qc_engine/ + routers/qc.py) — ลงเพิ่มจาก requirements.txt บนเครื่องที่มี GPU (PC ลำปาง: Ryzen 5 / 32GB / GTX 1650 4GB)
+# Python 3.11 · ติดตั้ง:  pip install -r requirements.txt -r requirements-qc.txt
+# [VRAM-SAFE] torch แบบ CUDA ต้องลงจาก index ของ PyTorch ก่อน เช่น
+#   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+# ไฟล์โมเดลที่ต้องเตรียมเอง (ไม่อยู่ใน git): models/craftnull_yolo11s_qc.pt
+# ครั้งแรกที่รันจะดาวน์โหลด facebook/dinov2-small (~90MB) และ rembg u2netp (~5MB) ลงแคชของผู้ใช้
+torch==2.5.1
+torchvision==0.20.1
+ultralytics==8.3.40
+transformers==4.46.3
+trimesh==4.5.3
+rembg==2.0.60
+onnxruntime==1.20.1
+opencv-python-headless==4.10.0.84
+pillow==11.0.0
+scipy==1.14.1
+numpy==1.26.4
+fastapi==0.115.6
+python-multipart==0.0.20
+# ไม่บังคับ: เรนเดอร์เร็วขึ้นบน Linux ที่มี EGL/OSMesa — ไม่มีก็ใช้ตัวเรนเดอร์ CPU ใน model_renderer.py
+pyrender==0.1.45

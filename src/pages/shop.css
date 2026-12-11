@@ -61,7 +61,7 @@ html:not([data-theme="cyber"]) .pg-shop .sh-empty .btn-primary { background: var
 
 /* ที่ตั้งร้าน: กดได้ เปิดแผนที่ */
 .pg-shop .sh-loc { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
-.pg-shop .sh-loc:hover { color: #1D4ED8; text-decoration-style: solid; }
+.pg-shop .sh-loc:hover { color: var(--blue); text-decoration-style: solid; }
 /* คิวงานของร้าน */
 .pg-shop .sh-queue { padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .pg-shop .sh-queue .sq-meta { margin: 6px 0 0; font-size: 13px; color: var(--text-3); }

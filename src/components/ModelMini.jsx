@@ -11,7 +11,6 @@
  * ref.current.capture() → Promise<Blob PNG> (เฉพาะเมื่อ capturable)
  */
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { loadShowcaseMesh } from '../lib/geometry.js';
 import './model-mini.css';
 
 const ModelMini = forwardRef(function ModelMini({ geometry, meshId, color = '#94A3B8', height = 240, capturable = false, label = 'โมเดล 3 มิติ หมุนดูได้' }, ref) {
@@ -89,7 +88,7 @@ const ModelMini = forwardRef(function ModelMini({ geometry, meshId, color = '#94
     if (!meshId) return;
     let alive = true;
     setState('loading');
-    loadShowcaseMesh(meshId).then(g => { if (!alive) return; want.current = g; api.current.setGeom(g); setState('ready'); })
+    import('../lib/geometry.js').then(m => m.loadShowcaseMesh(meshId)).then(g => { if (!alive) return; want.current = g; api.current.setGeom(g); setState('ready'); })
       .catch(() => alive && setState('error'));
     return () => { alive = false; };
   }, [meshId]);

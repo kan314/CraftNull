@@ -19,7 +19,7 @@ export default function CheckoutItems({ cart, o, shop, files, up, upBusy, upload
           <ul className="co-items">
             {o.items.map(i => (
               <li key={i.key}>
-                <div className="thumb">{i.image ? <img src={i.image} alt="" /> : <i style={{ backgroundColor: i.colors?.base?.hex || '#94A3B8' }} />}</div>
+                <div className="thumb">{i.image ? <img loading="lazy" decoding="async" src={i.image} alt="" /> : <i style={{ backgroundColor: i.colors?.base?.hex || '#94A3B8' }} />}</div>
                 <div><strong>{i.title}</strong>{lineSummary(i) && <div className="muted" style={{ fontSize: 13.5 }}>{lineSummary(i)}</div>}
                   <div className="muted mono" style={{ fontSize: 13 }}>{fmtTHB(i.unit_price)} × {i.qty}</div></div>
                 <b className="mono">{fmtTHB(i.unit_price * i.qty)}</b>

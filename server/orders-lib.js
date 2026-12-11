@@ -5,6 +5,7 @@
  * @dependencies server/qc.js, server/taxdocs.js
  *               ตาราง: orders, users, shops, order_tax_invoices, shop_reviews, order_qc_logs, order_events, order_items
  */
+import { AUTO_RELEASE_DAYS } from '../src/lib/escrow.js';
 import { qcRequiredFor } from './qc.js';
 import { issueTaxDocs } from './taxdocs.js';
 
@@ -39,15 +40,30 @@ export function orderOut(r, events = [], { withBuyer = false } = {}, items = [])
     can_review: r.status === 'completed_paid_100' && !r.review_id && !r.is_test_order,
     // ออเดอร์ทดลองระบบของผู้ดูแล: ยอด 0 ไม่ต้องโอนเงิน/ไม่ต้องจัดส่งจริง ไม่นับในยอดขายและบัญชีรับเงินของร้าน
     test: !!r.is_test_order,
+    // [RULE] ยืนยันรับสินค้าอัตโนมัติ (server/order-release.js): วันที่ระบบจะยืนยันแทน — null = ไม่มีกำหนด (ยังไม่ส่ง / แจ้งปัญหาแล้ว)
+    auto_release_at: autoReleaseAt(r, events),
+    // [RULE] Collab (server/collab.js): ลูกค้าอนุญาตให้ร้านโชว์งาน → ได้โค้ดส่วนลด · can = ปุ่มขออนุญาตขึ้นได้
+    collab: r.allow_portfolio_showcase ? { name: r.collab_display_name, code: r.collab_reward_code, allow_external_shop_print: !!r.allow_external_shop_print }
+      : { can: r.status === 'completed_paid_100' && !r.is_test_order && !r.portfolio_id },
+    dispute: r.dispute_opened_at ? { at: r.dispute_opened_at, reason: r.dispute_reason, resolution: r.dispute_resolution || null, note: r.dispute_note || null } : null,
     ...(withBuyer ? { buyer_name: r.buyer_name,
       // AI ตรวจคุณภาพก่อนจัดส่ง (server/qc.js) — เห็นเฉพาะร้าน
       qc_required: qcRequiredFor(r.quality_tier),
-      qc: r.qc_status ? { status: r.qc_status, confidence: Number(r.qc_confidence), reason: r.qc_reason, at: r.qc_at } : null } : {}),
+      qc: r.qc_status ? { status: r.qc_status, confidence: Number(r.qc_confidence), reason: r.qc_reason, at: r.qc_at,
+        diagnostics: r.qc_diag || null, appeal_status: r.qc_appeal, appeal_deadline_at: r.qc_appeal_due, now: r.qc_now } : null,
+      shop_tier: r.quality_tier } : {}),
     events: events.map(e => ({ status: e.status, title: e.title, note: e.note, at: e.created_at })),
     // คำสั่งซื้อสินค้าหน้าร้าน (จากตะกร้า): รายการสินค้า + ตัวเลือก + ค่าที่ลูกค้าปรับแต่ง — งานสั่งพิมพ์จากไฟล์ = []
     items: items.map(i => ({ product_id: i.product_id, title: i.title, unit_price: Number(i.unit_price_thb), qty: i.qty, stock_mode: i.stock_mode,
       options: i.options, colors: i.colors, custom: i.custom, image_url: i.image_url })),
   };
+}
+
+/* [RULE] วันที่ระบบจะยืนยันรับสินค้าแทนลูกค้า = เวลาแจ้งจัดส่ง + AUTO_RELEASE_DAYS (แถวเก่าใช้เหตุการณ์ shipped ล่าสุด) */
+function autoReleaseAt(r, events) {
+  if (r.status !== 'shipped' || r.dispute_opened_at) return null;
+  const sent = r.shipped_at || events.filter(e => e.status === 'shipped').at(-1)?.created_at;
+  return sent ? new Date(new Date(sent).getTime() + AUTO_RELEASE_DAYS * 864e5).toISOString() : null;
 }
 
 /* ดึงคำสั่งซื้อหลายใบพร้อมบันทึกเหตุการณ์ของแต่ละใบ (ใช้คำสั่ง SQL แค่ 2 ครั้ง ไม่ว่าจะมีกี่ใบ) */
@@ -56,10 +72,11 @@ export async function loadOrders(db, whereSql, params, opts) {
     `SELECT o.*, u.name AS buyer_name, t.doc_type AS tax_type, t.status AS tax_status, t.doc_no AS tax_no, t.buyer_name AS tax_name,
             rv.id AS review_id, rv.rating AS review_rating, rv.rating_quality AS review_q, rv.rating_accuracy AS review_a,
             rv.rating_on_time AS review_t, rv.comment AS review_comment, sh.dropoff_instructions,
-            sh.quality_tier, qc.status AS qc_status, qc.confidence AS qc_confidence, qc.reason AS qc_reason, qc.checked_at AS qc_at
+            sh.quality_tier, qc.status AS qc_status, qc.confidence AS qc_confidence, qc.reason AS qc_reason, qc.checked_at AS qc_at,
+            qc.diagnostics AS qc_diag, qc.appeal_status AS qc_appeal, qc.appeal_deadline_at AS qc_appeal_due, now() AS qc_now
        FROM orders o JOIN users u ON u.id = o.buyer_id JOIN shops sh ON sh.shop_code = o.shop_code
        LEFT JOIN order_tax_invoices t ON t.order_id = o.id LEFT JOIN shop_reviews rv ON rv.order_id = o.id
-       LEFT JOIN LATERAL (SELECT status, confidence, reason, checked_at FROM order_qc_logs q WHERE q.order_id = o.id
+       LEFT JOIN LATERAL (SELECT status, confidence, reason, checked_at, diagnostics, appeal_status, appeal_deadline_at FROM order_qc_logs q WHERE q.order_id = o.id
                            ORDER BY q.checked_at DESC, q.id DESC LIMIT 1) qc ON true WHERE ${whereSql} ORDER BY o.created_at DESC, o.id DESC`, params);
   if (!rows.length) return [];
   const { rows: ev } = await db.query(

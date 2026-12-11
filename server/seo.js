@@ -92,11 +92,11 @@ export function injectSeo(html, seo, origin) {
     ...(seo.noindex ? ['<meta name="robots" content="noindex">'] : []),
     `<meta property="og:type" content="${seo.type || 'website'}">`, '<meta property="og:site_name" content="CraftNull">', '<meta property="og:locale" content="th_TH">',
     `<meta property="og:title" content="${esc(seo.title)}">`, `<meta property="og:description" content="${esc(seo.description)}">`, `<meta property="og:url" content="${esc(url)}">`,
-    ...(seo.image ? [`<meta property="og:image" content="${esc(seo.image.startsWith('http') ? seo.image : origin + seo.image)}">`] : []),
-    '<meta name="twitter:card" content="summary_large_image">',
+    `<meta property="og:image" content="${esc(/^http/.test(seo.image || '') ? seo.image : origin + (seo.image || '/images/craftnull-logo.png'))}">`,   // ไม่มีรูปของหน้า = โลโก้ CraftNull
+    `<meta name="twitter:card" content="${seo.image ? 'summary_large_image' : 'summary'}">`,
     ...(seo.jsonld || []).map(ld),
   ].join('\n');
-  return html.replace(/<title>[\s\S]*?<\/title>/, head).replace('<div id="root"></div>', `<div id="root">${seo.body || ''}</div>`);
+  return html.replace(/<!-- og:default[\s\S]*?<!-- \/og:default -->\s*/, '').replace(/<title>[\s\S]*?<\/title>/, () => head).replace('<div id="root"></div>', `<div id="root">${seo.body || ''}</div>`);
 }
 
 const MATCH = /^\/(?:shops\/(province|material)\/([a-z0-9-]{1,40})|shop\/([^/]{1,40}))\/?$/;

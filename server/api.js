@@ -6,15 +6,15 @@
  *               server/recommend.js, server/reviews.js, server/qc.js, server/storefront.js, server/pricingBaseline.js, server/materials.js,
  *               server/products.js, server/http.js, server/orders.js, server/taxdocs.js, server/orderFiles.js, server/profile.js, server/queues.js,
  *               server/payments.js, server/seller.js, server/showcase.js, server/transfers.js, server/promos.js, server/cartFiles.js,
- *               server/cart.js, server/explore.js, server/blobs.js, server/storage.js
- *               API: /api/orders/ORD-1/pay, /api/images
- *               ตาราง: shops, showcase_items, images, users
- *
+ *               server/cart.js, server/explore.js, server/blobs.js, server/storage.js, server/site-hero.js, server/categories.js (/api/categories), server/designers.js (/api/designers), server/cnc.js (/api/cnc), server/alliance.js (/api/alliance, /api/collab), server/onboarding.js (/api/user)
+ *               API: /api/orders/ORD-1/pay, /api/images, /api/hero-3d (โมเดลหน้าแรก → server/site-hero.js) · ตาราง: shops, showcase_items, images, users
  * ทุกคำขอที่ขึ้นต้นด้วย /api/ จะมาถึงไฟล์นี้ก่อน แล้วถูกส่งต่อไปยังแผนกที่ดูแล:
  *
  *   /api/auth/register, login, demo   → server/accounts.js  (สมัคร/ล็อกอินด้วยรหัสผ่าน, บัญชีตัวอย่าง)
- *   /api/auth/me, logout, google, ...  → server/auth.js      (ใครล็อกอินอยู่, Google/Facebook)
+ *   /api/auth/me, logout, google, ...  → server/auth.js      (ใครล็อกอินอยู่, Google/LINE)
  *   /api/orders/:code/payment-qr, verify-slip → server/payments.js (QR พร้อมเพย์ + ตรวจสลิป)
+ *   /api/orders/:code/check-expiration, /api/cron/expire-orders → server/order-expiration.js (หมดเวลาชำระ 15 นาที)
+ *   /api/cron/purge-files → server/file-retention.js · /api/orders/:code/dispute, /api/cron/release-escrow → server/order-release.js (+ /api/admin/disputes → server/disputes.js)
  *   /api/orders...                     → server/orders.js    (คำสั่งซื้อของผู้ซื้อ + ปุ่มเปลี่ยนสถานะ)
  *   /api/seller/payments/:code/...     → server/payments.js  (ร้านจ่ายค่าแพ็กเกจ / เติมกระเป๋าค่าส่ง ด้วย QR)
  *   /api/seller/...                    → server/seller.js    (หลังบ้านร้าน แยกทีละร้าน + สิทธิ์ตามแพ็กเกจ)
@@ -46,6 +46,7 @@ import { priceFor } from '../src/lib/pricing.js';
 import { handleRecommend, materialsByShop, specFrom } from './recommend.js';
 import { handleReviews } from './reviews.js';
 import { handleQc } from './qc.js';
+import { handleQcAppeal } from './qc-appeal.js';
 import { handleStorefront } from './storefront.js';
 import { loadPricing } from './pricingBaseline.js';
 import { handleMaterials } from './materials.js';
@@ -59,6 +60,9 @@ import { handleOrderFiles } from './orderFiles.js';
 import { handleProfile } from './profile.js';
 import { handleQueues, shopQueues } from './queues.js';
 import { handlePayments } from './payments.js';
+import { handleOrderExpiry, startExpirySweep } from './order-expiration.js';
+import { handleFileRetention, startFileRetentionSweep } from './file-retention.js';
+import { handleOrderRelease, startReleaseSweep } from './order-release.js'; import { handleCategories } from './categories.js'; import { handleClients } from './clients.js'; import { handleDesigners } from './designers.js'; import { handleCnc } from './cnc.js'; import { handleAlliance } from './alliance.js'; import { handleOnboarding } from './onboarding.js';
 import { handleSeller } from './seller.js';
 import { handleBoost } from './boost.js';
 import { handleDirectory } from './seo-pages.js';
@@ -68,6 +72,7 @@ import { handlePromos } from './promos.js';
 import { handleCartFiles } from './cartFiles.js';
 import { handleCart } from './cart.js';
 import { handleExplore } from './explore.js';
+import { handleSiteHero } from './site-hero.js';
 import { deleteBlobs, dropImages, insertImage } from './blobs.js';
 import { readBlob } from './storage.js';
 import { healthReport, isServiceDown, MAINT_MESSAGE } from './outage.js';
@@ -82,8 +87,8 @@ const prepareDemo = db => (demoReady ??= ensureDemo(db).catch(e => { demoReady =
 function mayUpload(req) {
   const token = process.env.ADMIN_TOKEN;
   if (token) return req.headers.authorization === `Bearer ${token}`;
-  const ip = req.socket.remoteAddress || '';
-  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
+  if (process.env.NODE_ENV === 'production') return false;   // [RULE] หลัง Cloudflare Tunnel ทุกคำขออาจดูเหมือนมาจาก 127.0.0.1 — production ต้องใช้ ADMIN_TOKEN
+  return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '');
 }
 
 /* ===== ตัวจัดการหลัก: ทุกคำขอ /api/ เริ่มที่นี่ ===== */
@@ -95,6 +100,9 @@ export async function handleApi(req, res, next) {
     // ตรวจสถานะก่อนเปิดฐานข้อมูล — ฐานข้อมูลล่มก็ยังตอบได้
     if (req.method === 'GET' && parts[0] === 'health' && parts.length === 1) return json(res, 200, await healthReport());
     const db = await getDb();
+    startExpirySweep(getDb);   // กวาดคำสั่งซื้อที่หมดเวลาชำระทุก 1 นาที (เริ่มครั้งเดียว)
+    startReleaseSweep(getDb);   // ยืนยันรับสินค้าอัตโนมัติ 7 วันหลังร้านแจ้งจัดส่ง (ปล่อยเงินงวดสอง)
+    startFileRetentionSweep(getDb);   // ลบไฟล์ 3D ลูกค้าเมื่อปิดงานครบ FILE_RETENTION_DAYS (ไม่ตั้ง = ปิด)
     if (demoAllowed()) await prepareDemo(db);
     await loadPricing(db);   // ราคากลางของ Admin + รุ่นเครื่องพิมพ์ (โหลดครั้งแรกครั้งเดียว)
 
@@ -113,14 +121,16 @@ export async function handleApi(req, res, next) {
     if (await handleAccounts(db, req, res, parts)) return;
     if (await handlePasswordReset(db, req, res, parts)) return;
     if (await handleAuth(db, req, res, url, parts)) return;
-    if (await handleProfile(db, req, res, parts)) return;
+    if (await handleProfile(db, req, res, parts) || await handleOnboarding(db, req, res, parts)) return;
     if (await handleMedia(req, res, parts)) return;            // รูปสาธารณะจากคลังไฟล์ STORAGE_ROOT_DIR/public (server/media.js)
     if (await handleDocVendor(req, res, parts)) return;        // ไฟล์ html2canvas / jsPDF ของปุ่มดาวน์โหลด PDF (server/doc-pdf.js)
     if (await handleTaxDocs(db, req, res, parts)) return;
     if (await handleOrderFiles(db, req, res, parts)) return;
     if (await handleReviews(db, req, res, parts)) return;
     if (await handleQc(db, req, res, parts)) return;
+    if (await handleQcAppeal(db, req, res, parts)) return;   // คำร้องโต้แย้งผล AI QC (ร้าน pro) + หน้าแอดมิน (server/qc-appeal.js)
     if (await handleMaterials(db, req, res, parts)) return;
+    if (await handleSiteHero(db, req, res, parts)) return;   // โมเดล 3D หน้าแรก + หน้าแอดมินเปลี่ยนโมเดล
     if (await handleExplore(db, req, res, parts)) return;    // ฟีดหน้าสำรวจ: ผลงาน + สินค้าพร้อมขาย (server/explore.js)
     if (await handleProducts(db, req, res, parts)) return;   // สินค้าหน้าร้าน + สั่งซื้อจากตะกร้า (server/products.js)
     if (await handlePromos(db, req, res, parts)) return;     // โค้ดส่วนลด: ตรวจโค้ด + โค้ดของร้าน (server/promos.js)
@@ -128,6 +138,9 @@ export async function handleApi(req, res, next) {
     if (await handleCart(db, req, res, parts)) return;       // ตะกร้าของผู้ใช้ที่ล็อกอิน (server/cart.js)
     if (await handleRecommend(db, req, res, url, parts)) return;
     if (await handleDirectory(db, req, res, parts)) return;
+    if (await handleOrderRelease(db, req, res, parts) || await handleCategories(db, req, res, parts) || await handleClients(db, req, res, parts) || await handleDesigners(db, req, res, parts) || await handleCnc(db, req, res, parts) || await handleAlliance(db, req, res, parts)) return;   // แจ้งปัญหา + ยืนยันอัตโนมัติ / หมวดหมู่ผลงาน
+    if (await handleFileRetention(db, req, res, parts)) return;   // /api/cron/purge-files (server/file-retention.js)
+    if (await handleOrderExpiry(db, req, res, parts)) return;   // หมดเวลาชำระ → Soft-Cancel (server/order-expiration.js)
     if (await handlePayments(db, req, res, parts)) return;
     if (await handleOrders(db, req, res, parts)) return;
     if (await handleTransfers(db, req, res, url, parts)) return;

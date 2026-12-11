@@ -1,0 +1,14 @@
+/* =============================================================================
+   admin-hero.css — หน้า /admin/hero-3d (src/pages/AdminHero3D.jsx)
+   ฟอร์มซ้าย + พรีวิวการ์ดหน้าแรกขวา (การ์ดใช้สไตล์ .pg-home .mp จาก home.css)
+   ============================================================================= */
+.pg-apr .ah-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px; align-items: start; }
+.pg-apr .ah-form { display: grid; gap: 12px; padding: 20px; }
+.pg-apr .ah-form h2 { margin: 0; font-size: 18px; }
+.pg-apr .ah-form p { margin: 0; }
+.pg-apr .ah-field { display: grid; gap: 4px; font-size: 13.5px; font-weight: 600; color: var(--text); }
+.pg-apr .ah-field input[type="file"] { font: inherit; font-weight: 400; }
+.pg-apr .ah-dims { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pg-apr .ah-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.pg-apr .ah-preview { background: none; padding: 0; min-height: 0; }
+@media (max-width: 900px) { .pg-apr .ah-grid { grid-template-columns: 1fr; } }

@@ -16,6 +16,8 @@
  */
 
 export const ESCROW_MIN_UPFRONT = 20;
+/** [RULE] ร้านแจ้งจัดส่งครบกี่วัน แล้วลูกค้าไม่กด "แจ้งปัญหา" → ระบบยืนยันรับสินค้าแทน + ปล่อยงวดสอง (server/order-release.js) */
+export const AUTO_RELEASE_DAYS = 7;
 export const ESCROW_MAX_UPFRONT = 50;
 const FULL_JOBS = 20, MIN_REVIEWS = 3;
 

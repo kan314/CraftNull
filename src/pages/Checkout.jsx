@@ -2,7 +2,7 @@
  * @file src/pages/Checkout.jsx
  * @description หน้าชำระเงิน /checkout — ด่านที่ "คำสั่งซื้อเกิดขึ้นจริงในฐานข้อมูล"
  * @access Private (User — ต้องล็อกอิน)
- * @dependencies src/components/DocBits.jsx, src/components/AddressFields.jsx, src/data/catalog.js, src/lib/api.js, src/lib/files.js,
+ * @dependencies src/components/Consent.jsx, src/components/DocBits.jsx, src/components/AddressFields.jsx, src/data/catalog.js, src/lib/api.js, src/lib/files.js,
  *               src/lib/auth.jsx, src/lib/shops.js, src/lib/toast.jsx, src/lib/cart.js, src/lib/customizer.js, src/hooks/useOrderFiles.js,
  *               src/components/checkout/CheckoutItems.jsx, src/components/checkout/CheckoutSummary.jsx
  *               API: /api/profile, /api/shipping/quote, /api/cart/checkout, /api/orders
@@ -38,6 +38,8 @@ import { stlFiles } from '../lib/customizer.js';
 import { useOrderFiles } from '../hooks/useOrderFiles.js';
 import CheckoutItems from '../components/checkout/CheckoutItems.jsx';
 import CheckoutSummary from '../components/checkout/CheckoutSummary.jsx';
+import Consent from '../components/Consent.jsx';
+import { LEGAL_CONFIG } from '../lib/legal-config.js';
 import './checkout.css';
 
 const CHECKS = { n: v => v.trim().length > 1, p: v => /^0\d{9}$/.test(v.replace(/\D/g, '')) };
@@ -73,6 +75,7 @@ export default function Checkout() {
     if (/@/.test(user.contact || '')) setTaxDoc(t => t && !t.email ? { ...t, email: user.contact } : t);
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [busy, setBusy] = useState(false);
+  const [agree, setAgree] = useState(false), [agreeErr, setAgreeErr] = useState(false);   // [RULE] Clickwrap ต้องติ๊กก่อนสร้าง QR
   const cart = o?.kind === 'cart';   // มาจากตะกร้าสินค้าหน้าร้าน (ไม่ใช่งานสั่งพิมพ์จากไฟล์)
   const unlocked = Boolean(o?.code);         // สร้างคำสั่งซื้อแล้ว → เปิด QR ให้จ่ายเงิน
   const refs = { n: useRef(null), p: useRef(null) };
@@ -108,15 +111,16 @@ export default function Checkout() {
     setTaxErr(terrs);
     const tfirst = ['name', 'tax_id', 'address', 'email'].find(k => terrs[k]);
     if (tfirst) { document.getElementById('td-' + tfirst)?.focus(); return; }
+    if (!agree) { setAgreeErr(true); document.getElementById('co-agree')?.focus(); return; }
     setBusy(true);
     try {
       const ship = { name: form.n, phone: form.p, ...(method === 'courier' ? { address_detail: addr } : {}) };
       const tax = taxDoc ? { ...taxDoc, tax_id: taxDoc.tax_id.replace(/\D/g, '') } : null;
       const created = cart
         // ตะกร้าสินค้า: เซิร์ฟเวอร์คิดราคา/สต็อก/สีใหม่จากรหัสสินค้า (server/products.js)
-        ? await api('/api/cart/checkout', { body: { shop_code: o.shop_code, delivery: { method }, ship, tax_doc: tax,
+        ? await api('/api/cart/checkout', { body: { shop_code: o.shop_code, delivery: { method }, ship, tax_doc: tax, terms_version: LEGAL_CONFIG.version,
             items: o.items.map(i => ({ product_id: i.product_id, qty: i.qty, options: i.options, colors: i.colors, custom: i.custom })) } })
-        : await api('/api/orders', { body: { ...o, delivery: { method }, ship, tax_doc: tax, promo_code: o.promo?.code || undefined, cart_files: o.cart_files || undefined } });
+        : await api('/api/orders', { body: { ...o, delivery: { method }, ship, tax_doc: tax, terms_version: LEGAL_CONFIG.version, promo_code: o.promo?.code || undefined, cart_files: o.cart_files || undefined } });
       if (cart) {
         // สินค้าปรับแต่ง: สร้างไฟล์ STL (พื้น + ตัวอักษร) แนบให้ร้านพิมพ์ได้ทันที
         const made = [];
@@ -229,6 +233,7 @@ export default function Checkout() {
                       onChange={v => setTaxDoc(v && !taxDoc && !v.email && /@/.test(user?.contact || "") ? { ...v, email: user.contact, name: v.name || form.n } : v)}
                       switchNote="(ถ้าต้องการใบกำกับภาษี ให้กลับไปหน้าคำนวณราคาแล้วเลือกร้าน Verified Pro ที่จดภาษีมูลค่าเพิ่ม)" />}
               </div>
+              {!unlocked && <div className="full"><Consent id="co-agree" kind="checkout" checked={agree} error={agreeErr} onChange={v => { setAgree(v); setAgreeErr(false); }} /></div>}
               <div className="full"><button className="btn btn-primary btn-lg" disabled={unlocked || busy}>{unlocked ? 'บันทึกที่อยู่แล้ว' : busy ? 'กำลังสร้างรายการ…' : 'สร้างรายการชำระเงิน'}</button></div>
             </form>
           </section>

@@ -23,17 +23,17 @@ export function Gallery({ p }) {
             <button type="button" className="pd-zoom" onClick={() => setFull(true)} aria-label="ดูรูปเต็มจอ"
               onPointerMove={e => { const r = e.currentTarget.getBoundingClientRect(); setZoom({ x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 }); }}
               onPointerLeave={() => setZoom(null)}>
-              <img src={imgs[i]} alt={p.title} style={zoom ? { transform: 'scale(2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
+              <img src={imgs[i]} alt={p.title} decoding="async" fetchpriority="high" style={zoom ? { transform: 'scale(2)', transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined} />
             </button>
           ) : <div className="pd-ph">ร้านยังไม่ได้ใส่รูปสินค้า</div>}
       </div>
       {(imgs.length > 1 || p.mesh_id) && (
         <div className="pd-thumbs" role="tablist" aria-label="รูปสินค้า">
-          {imgs.map((u, k) => <button key={u} type="button" role="tab" aria-selected={!show3d && k === i} onClick={() => { setShow3d(false); setI(k); }}><img src={u} alt={`มุมที่ ${k + 1}`} /></button>)}
+          {imgs.map((u, k) => <button key={u} type="button" role="tab" aria-selected={!show3d && k === i} onClick={() => { setShow3d(false); setI(k); }}><img loading="lazy" decoding="async" src={u} alt={`มุมที่ ${k + 1}`} /></button>)}
           {p.mesh_id && <button type="button" role="tab" aria-selected={show3d} className="pd-3d" onClick={() => setShow3d(true)}>3D<small>หมุนดู</small></button>}
         </div>
       )}
-      {full && <div className="pd-full" onPointerDown={() => setFull(false)} role="dialog" aria-label="รูปสินค้าเต็มจอ"><img src={imgs[i]} alt={p.title} /><button type="button" aria-label="ปิด">×</button></div>}
+      {full && <div className="pd-full" onPointerDown={() => setFull(false)} role="dialog" aria-label="รูปสินค้าเต็มจอ"><img loading="lazy" decoding="async" src={imgs[i]} alt={p.title} /><button type="button" aria-label="ปิด">×</button></div>}
     </div>
   );
 }

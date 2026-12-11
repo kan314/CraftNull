@@ -55,13 +55,13 @@
 .pg-home .mp-view { position: relative; background: radial-gradient(120% 90% at 50% 18%, #FFFFFF 0%, #F1F5F9 45%, #E2E8F0 80%, #CBD5E1 100%); }
 .pg-home .mp-view canvas { width: 100%; height: auto; aspect-ratio: 5 / 4; cursor: grab; touch-action: pan-y; }
 .pg-home .mp-view canvas:active { cursor: grabbing; }
-.pg-home .mp-badge { position: absolute; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px 6px 9px; border-radius: 999px; background: rgba(255,255,255,.92); border: 1px solid rgba(15,23,42,.06);
-  box-shadow: var(--sh-2); font-size: 12.5px; font-weight: 600; color: var(--text); pointer-events: none; animation: mp-bob 6s ease-in-out infinite; backdrop-filter: blur(6px); }
+.pg-home .mp-badge { position: absolute; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px 6px 9px; border-radius: 999px; background: rgba(255,255,255,.95); border: 1px solid rgba(226,232,240,.8);
+  box-shadow: var(--sh-2); font-size: 12.5px; font-weight: 600; color: #1E293B; pointer-events: none; animation: mp-bob 6s ease-in-out infinite; backdrop-filter: blur(6px); }
 .pg-home .mp-badge svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pg-home .mp-b1 { top: 14px; left: 14px; } .pg-home .mp-b1 svg { color: #059669; }
 .pg-home .mp-b2 { top: 14px; right: 14px; animation-delay: -3s; } .pg-home .mp-b2 svg { color: var(--blue); }
 @keyframes mp-bob { 50% { transform: translateY(-4px); } }
-.pg-home .mp-ctrl { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.9); border: 1px solid rgba(15,23,42,.06); box-shadow: var(--sh-2); backdrop-filter: blur(6px); }
+.pg-home .mp-ctrl { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.95); border: 1px solid rgba(226,232,240,.8); box-shadow: var(--sh-2); backdrop-filter: blur(6px); }
 .pg-home .mp-ctrl button { min-width: 36px; height: 34px; padding: 0 10px; white-space: nowrap; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--text-2); font-size: 13px; font-weight: 600; cursor: pointer; transition: background .15s, color .15s, transform .15s; }
 .pg-home .mp-ctrl button:hover { background: var(--mist); color: var(--text); }
 .pg-home .mp-ctrl button:active { transform: scale(.96); }
@@ -87,7 +87,7 @@ html[data-theme="cyber"] .pg-home .mp { border-radius: 0; clip-path: var(--chamf
 
 @media (max-width: 900px) {
 .pg-home .hero { padding: 48px 0 64px; }
-.pg-home .hero-in { grid-template-columns: 1fr; gap: 40px; }
+.pg-home .hero-in { grid-template-columns: minmax(0, 1fr); gap: 40px; }
 .pg-home .hero-vis { justify-self: stretch; max-width: none; }
 .pg-home .dropzone { flex-wrap: wrap; }
 .pg-home .dropzone .btn { margin-left: 0; width: 100%; }
@@ -177,9 +177,9 @@ html[data-theme="cyber"] .pg-home .hero::before, html[data-theme="cyber"] .pg-ho
 .pg-home .why-t thead .us { color: var(--blue); border-top: 2px solid var(--blue); border-radius: 14px 14px 0 0; box-shadow: 0 -12px 28px -16px rgba(30,58,138,.18); }
 .pg-home .why-t tbody tr:last-child .us { border-bottom: 2px solid var(--blue); border-radius: 0 0 14px 14px; box-shadow: 0 24px 40px -18px rgba(30,58,138,.16), 0 6px 12px -6px rgba(30,58,138,.08); }
 .pg-home .why-t tbody .us { box-shadow: 14px 0 28px -22px rgba(30,58,138,.2), -14px 0 28px -22px rgba(30,58,138,.2); }
-.pg-home .why-t .rec { position: absolute; top: -12px; left: 18px; padding: 2px 10px; border-radius: 999px; background: var(--blue); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.6; box-shadow: 0 4px 10px -2px rgba(29,78,216,.45); }
+.pg-home .why-t .rec { position: absolute; top: -12px; left: 18px; padding: 2px 10px; border-radius: 999px; background: var(--blue); color: var(--on-primary); font-size: 12px; font-weight: 600; line-height: 1.6; box-shadow: 0 4px 10px -2px rgba(29,78,216,.45); }
 .pg-home .why-t .ic { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 10px; border-radius: 50%; font-size: 12px; font-weight: 700; vertical-align: 1px; background: var(--mist); color: var(--text-3); }
-.pg-home .why-t .us .ic { background: var(--blue); color: #fff; }
+.pg-home .why-t .us .ic { background: var(--blue); color: var(--on-primary); }
 .pg-home .why-t tbody td.us { transition: background .2s; }
 .pg-home .why-t tbody tr:hover td.us { background: #F8FAFF; }
 html[data-theme="cyber"] .pg-home .why-t thead .us, html[data-theme="cyber"] .pg-home .why-t tbody tr:last-child .us { border-radius: 0; }
@@ -191,3 +191,5 @@ html[data-theme="cyber"] .pg-home .why-t thead .us, html[data-theme="cyber"] .pg
   .pg-home .why-t td.us { padding: 10px 12px; border: 2px solid var(--blue); border-radius: 10px; margin-top: 6px; box-shadow: var(--sh-blue); }
   .pg-home .why-t tbody tr:last-child .us { border-radius: 10px; }
 }
+/* ชื่อไฟล์โมเดลหน้าแรกตั้งได้จากหน้าแอดมิน (/admin/hero-3d) — ชื่อยาวตัดด้วย … ไม่ดันขนาดตกบรรทัด */
+.pg-home .mp-file b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

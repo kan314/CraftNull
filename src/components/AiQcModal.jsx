@@ -2,14 +2,15 @@
  * @file src/components/AiQcModal.jsx
  * @description หน้าต่าง "AI ตรวจคุณภาพงานก่อนจัดส่ง" (ร้านระดับ amateur)
  * @access Private (Shop Owner — เจ้าของร้านของตัวเองเท่านั้น)
- * @dependencies src/components/Chrome.jsx, src/components/ArtSVG.jsx
+ * @dependencies src/components/Chrome.jsx, src/components/ArtSVG.jsx, src/components/AiQcFailDetail.jsx
  *               API: /api/orders
  *
- * <AiQcModal order={row|null} onClose onPassed onRecordFail />
+ * <AiQcModal order={row|null} onClose onPassed onRecordFail onAppealed />
  *   1) upload     เลือก/ลากรูปได้ 3 มุม (มุมตรง / เฉียง 45° / ฐานพิมพ์) JPG PNG WebP ไม่เกินรูปละ 5 MB
  *   2) analyzing  ส่ง POST /api/orders/:code/ai-qc (multipart) พร้อมแสดงเส้นสแกน อย่างน้อย 2.5 วินาที
  *   3) result     ผ่าน → "ยืนยันและปลดล็อกใบปะหน้าพัสดุ" (onPassed)
- *                 ไม่ผ่าน → อัปโหลดรูปใหม่ / บันทึกงานพิมพ์เสีย (onRecordFail)
+ *                 ไม่ผ่าน → คะแนน + วิธีแก้ + (ร้าน pro) โต้แย้งผล AI (src/components/AiQcFailDetail.jsx)
+ *                          → อัปโหลดรูปใหม่ / บันทึกงานพิมพ์เสีย (onRecordFail)
  *   ผลจำลอง (provider = 'demo' เฉพาะเครื่องนักพัฒนา): มีปุ่มสลับผล ผ่าน/ไม่ผ่าน ที่มุมขวาบน
  */
 
@@ -17,6 +18,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Modal } from './Chrome.jsx';
 import ArtSVG from './ArtSVG.jsx';
+import AiQcFailDetail from './AiQcFailDetail.jsx';
 import './ai-qc.css';
 
 const ANGLES = [
@@ -50,7 +52,7 @@ function Slot({ id, angle, photo, onPick, onClear }) {
       onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={e => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files?.[0]; if (f) onPick(f); }}>
       <label htmlFor={id} className="aq-slot-main">
-        <span className="aq-slot-img">{photo ? <img src={photo.url} alt={`รูป${angle.label}`} /> : Ic.cam}</span>
+        <span className="aq-slot-img">{photo ? <img loading="lazy" decoding="async" src={photo.url} alt={`รูป${angle.label}`} /> : Ic.cam}</span>
         <span className="aq-slot-txt"><b>{angle.label}</b><small>{photo ? photo.file.name : angle.hint}</small></span>
       </label>
       <input id={id} className="sr-only" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" capture="environment"
@@ -60,7 +62,7 @@ function Slot({ id, angle, photo, onPick, onClear }) {
   );
 }
 
-export default function AiQcModal({ order, onClose, onPassed, onRecordFail }) {
+export default function AiQcModal({ order, onClose, onPassed, onRecordFail, onAppealed }) {
   const hid = useId();
   const reduce = useReducedMotion();
   const [step, setStep] = useState('upload');   // upload | analyzing | result
@@ -157,7 +159,7 @@ export default function AiQcModal({ order, onClose, onPassed, onRecordFail }) {
           {step === 'analyzing' && (
             <motion.div key="scan" className="aq-body" {...fade} aria-live="polite">
               <div className="aq-scan">
-                {firstPhoto && <img src={firstPhoto.url} alt="รูปชิ้นงานที่กำลังวิเคราะห์" />}
+                {firstPhoto && <img loading="lazy" decoding="async" src={firstPhoto.url} alt="รูปชิ้นงานที่กำลังวิเคราะห์" />}
                 <span className="aq-grid" aria-hidden="true" />
                 <span className="aq-line" aria-hidden="true" />
               </div>
@@ -179,11 +181,14 @@ export default function AiQcModal({ order, onClose, onPassed, onRecordFail }) {
                   <b>{passed
                     ? <>ผ่านการตรวจคุณภาพเบื้องต้น (ความสมบูรณ์โครงสร้าง <span className="mono">{result.confidence}%</span>)</>
                     : 'ตรวจพบความผิดปกติของชิ้นงาน (ไม่ผ่านเกณฑ์จัดส่ง)'}</b>
-                  <p>{result.reason || (passed ? 'พร้อมสำหรับการแพ็กจัดส่ง' : 'ตรวจชิ้นงานอีกครั้งก่อนจัดส่ง')}</p>
+                  {!passed && result.issues?.length > 0
+                    ? <ul className="aq-issues">{result.issues.map(s => <li key={s}>{s}</li>)}</ul>
+                    : <p>{result.reason || (passed ? 'พร้อมสำหรับการแพ็กจัดส่ง' : 'ตรวจชิ้นงานอีกครั้งก่อนจัดส่ง')}</p>}
                 </div>
               </div>
+              {!passed && <AiQcFailDetail code={order.id} result={result} onAppealed={onAppealed} />}
               <div className="aq-thumbs">
-                {ANGLES.filter(a => photos[a.key]).map(a => <figure key={a.key}><img src={photos[a.key].url} alt={`รูป${a.label}`} /><figcaption>{a.label}</figcaption></figure>)}
+                {ANGLES.filter(a => photos[a.key]).map(a => <figure key={a.key}><img loading="lazy" decoding="async" src={photos[a.key].url} alt={`รูป${a.label}`} /><figcaption>{a.label}</figcaption></figure>)}
               </div>
               <div className="aq-foot">
                 {passed

@@ -148,7 +148,7 @@ export default function Product() {
                     <div className="cz-img">
                       <span className="pd-l">รูปภาพ / โลโก้ (.png หรือ .svg ลายเส้นขาวดำได้ผลดีที่สุด)</span>
                       <div className="cz-img-row">
-                        {cz.image && <img src={cz.image} alt="โลโก้ที่อัปโหลด" />}
+                        {cz.image && <img loading="lazy" decoding="async" src={cz.image} alt="โลโก้ที่อัปโหลด" />}
                         <label className="btn btn-secondary btn-sm">{cz.image ? 'เปลี่ยนรูป' : 'อัปโหลดรูป'}<input ref={fileRef} type="file" accept=".png,.svg,image/png,image/svg+xml" hidden onChange={e => pickImage(e.target.files[0])} /></label>
                         {cz.image && <button type="button" className="btn btn-sm cz-x" onClick={() => set({ image: null })}>เอารูปออก</button>}
                       </div>

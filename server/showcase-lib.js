@@ -10,6 +10,7 @@ import { EFFECTIVE_PLAN_SQL } from './plans.js';
 import { machinesOut, MATERIAL_KEYS, NOZZLES_SQL, resolveCost } from './pricingBaseline.js';
 import { storefrontOut } from './storefront.js';
 import { calculateEscrowSplit } from './escrow.js';
+import { handlingOf } from '../src/lib/ship-date.js';
 
 // saas_plan = แพ็กเกจที่ "ใช้ได้จริงตอนนี้" (หมดอายุแล้ว = free) หน้าร้านจึงไม่โชว์สิทธิ์ของแพ็กเกจที่หมดไปแล้ว
 // ซ่อนที่ตั้ง = ไม่ส่งทั้งจังหวัด เขต และที่อยู่ / แสดงเขต = จังหวัด + เขต / ที่อยู่เต็ม = ทั้งหมด
@@ -25,6 +26,7 @@ export const SHOP_COLS = `s.shop_code, s.shop_name, s.logo_color, s.quality_tier
   s.printer, s.printers, ${NOZZLES_SQL} AS nozzles, s.cost, s.pricing, s.pricing_model_id, s.on_time_pct::float8 AS on_time_pct, s.jobs_done, s.accepting, u.avatar_url AS owner_avatar,
   s.rating_avg::float8 AS rating_avg, s.rating_count, s.on_time_delivery_rate::float8 AS on_time_delivery_rate, s.print_defect_rate::float8 AS print_defect_rate,
   s.allow_courier_delivery, s.allow_dropoff_pickup, s.dropoff_fee_thb::float8 AS dropoff_fee_thb, s.dropoff_instructions,
+  s.order_handling_hours, s.daily_cutoff_hour, s.working_days,
   (s.quality_tier = 'pro' AND COALESCE((s.settings->>'vat_registered')::boolean, false) AND COALESCE(s.settings->>'tax_id', '') ~ '^[0-9]{13}$') AS is_vat_registered`;   // ต้อง JOIN users u ON u.id = s.user_id
 
 export const shopOut = r => ({
@@ -42,6 +44,8 @@ export const shopOut = r => ({
   delivery: { courier: r.allow_courier_delivery !== false, dropoff: Boolean(r.allow_dropoff_pickup), dropoff_fee_thb: Number(r.dropoff_fee_thb) || 0, dropoff_instructions: r.dropoff_instructions || '' },
   allow_courier_delivery: r.allow_courier_delivery !== false, allow_dropoff_pickup: Boolean(r.allow_dropoff_pickup),
   dropoff_fee_thb: Number(r.dropoff_fee_thb) || 0, dropoff_instructions: r.dropoff_instructions || '',
+  // เวลาเตรียมงาน + ตัดรอบส่ง + วันทำการ → หน้า /quote คิดวันพร้อมส่ง / วันถึงมือ (src/lib/ship-date.js)
+  ...handlingOf(r),
   // [RULE] สัดส่วนเงินพักของร้านนี้ (งวดแรก 20–50% ตามระดับยืนยันตัวตน + ประวัติ) — src/lib/escrow.js
   escrow: calculateEscrowSplit(r),
   is_vat_registered: Boolean(r.is_vat_registered),   // ออกใบกำกับภาษี 7% ได้ (Verified Pro + จด VAT + มีเลขผู้เสียภาษี)
@@ -49,6 +53,20 @@ export const shopOut = r => ({
   // ตกแต่งหน้าร้าน (server/storefront.js)
   storefront: storefrontOut(r),
 });
+
+/* [RULE] ลูกค้า/บริษัทที่ผูกกับผลงาน (server/clients.js): ผูกร้านในระบบ = ใช้ชื่อ/โลโก้ปัจจุบันของร้านนั้น
+   clientDraft = ทุกสถานะ (เจ้าของผลงาน/ผู้ดูแลเท่านั้น) · client_profile ใน itemOut = เฉพาะที่ผู้ดูแลตรวจแล้ว */
+export const CLIENT_LINK_SQL = `(SELECT json_build_object('name', ps.shop_name, 'logo', ps.avatar_url) FROM shops ps WHERE ps.shop_code = i.client_shop_code AND NOT ps.is_sandbox)`;
+export const clientDraft = r => (r.client_status ? {
+  status: r.client_status, name: r.client_link?.name || r.client_company_name, logo_url: r.client_link?.logo || r.client_logo_url || null,
+  shop_code: r.client_link ? r.client_shop_code : null, user_id: r.client_user_id || null, industry: r.client_industry_tag || null,
+  website: r.client_website_url || null, bio: r.client_bio || null, featured: !!r.is_featured_client,
+} : null);
+const clientProfile = r => {
+  if (r.client_status !== 'VERIFIED') return null;
+  const { status, user_id, ...pub } = clientDraft(r);   // ไม่ส่งรหัสผู้ใช้ออกสาธารณะ
+  return pub;
+};
 
 export const itemOut = r => ({
   showcase_id: r.showcase_id, shop_code: r.shop_code, title: r.title, category: r.category, material_used: r.material_used,
@@ -62,12 +80,26 @@ export const itemOut = r => ({
   has_mesh: !!r.mesh_size,                               // มีเมชให้หมุนดูในหน้าเว็บ
   model_metrics: r.model_metrics || null,
   allow_external_print: !!r.allow_external_print,
+  collab: r.is_customer_collab ? r.collab_credit_name || 'ลูกค้า' : null,   // Collab กับลูกค้า (server/collab.js)
+  collab_avatar_url: r.collab_avatar_url || null, collab_is_platform: !!r.collab_is_platform,
+  client_profile: clientProfile(r),
+  source_type: r.is_customer_collab ? 'CUSTOMER_COLLAB' : 'SHOP_UPLOAD',   // [RULE] ทั้งสองแบบโชว์ถาวร ไม่มีวันหมดอายุ
+  showcase: r.is_customer_collab ? { status: r.showcase_status, published_at: r.showcase_published_at } : null,
   shop: shopOut(r),
 });
 
-export const ITEM_COLS = `i.showcase_id, i.shop_code, i.title, i.category, i.material_used, to_char(i.layer_height_mm, 'FM0.00') AS layer_height_mm,
+/* [RULE] โลโก้คู่ Collab: ร้านของลูกค้า (ถ้ามี) > รูปโปรไฟล์ลูกค้า · ลูกค้าเลือกแสดงเป็น "User #id" = ไม่ส่งรูป (ไม่เปิดเผยตัวตน)
+   ไม่มีรูป → หน้าเว็บใช้อักษรย่อแทน */
+const COLLAB_AVATAR_SQL = `CASE WHEN i.is_customer_collab THEN (SELECT CASE WHEN o.collab_display_name = 'User #' || o.buyer_id THEN NULL
+    ELSE COALESCE((SELECT ps.avatar_url FROM shops ps WHERE ps.user_id = o.buyer_id AND NOT ps.is_sandbox AND ps.avatar_url IS NOT NULL LIMIT 1), pu.avatar_url) END
+  FROM orders o JOIN users pu ON pu.id = o.buyer_id WHERE o.id = i.source_order_id) END`;
+/* [RULE] ใช้โลโก้ Ø ได้เฉพาะเมื่อเจ้าของงานเป็นบัญชีทีมงานจริง — คนทั่วไปตั้งชื่อ "CraftNull" เองไม่ได้โลโก้ทางการ */
+const COLLAB_PLATFORM_SQL = `(i.is_customer_collab AND replace(lower(i.collab_credit_name), ' ', '') = 'craftnull'
+  AND EXISTS (SELECT 1 FROM orders o JOIN users pu ON pu.id = o.buyer_id WHERE o.id = i.source_order_id AND pu.role IN ('admin', 'SUPER_ADMIN')))`;
+export const ITEM_COLS = `i.showcase_id, i.created_at, i.shop_code, i.title, i.category, i.material_used, to_char(i.layer_height_mm, 'FM0.00') AS layer_height_mm,
   i.color_hex, i.shape, i.ratio::float8 AS ratio, i.bg_hex, i.client_name, i.client_type, i.client_qty, i.client_date, i.is_public,
-  i.image_id, i.image_path, extract(epoch FROM img.created_at)::bigint AS image_ver, i.model_file_format, i.allow_external_print,
+  i.image_id, i.image_path, extract(epoch FROM img.created_at)::bigint AS image_ver, i.model_file_format, i.allow_external_print, i.is_customer_collab, i.collab_credit_name, i.showcase_status, i.showcase_published_at, ${COLLAB_AVATAR_SQL} AS collab_avatar_url, ${COLLAB_PLATFORM_SQL} AS collab_is_platform,
+  i.client_user_id, i.client_shop_code, i.client_company_name, i.client_logo_url, i.client_industry_tag, i.client_website_url, i.client_bio, i.client_status, i.is_featured_client, ${CLIENT_LINK_SQL} AS client_link,
   mf.metrics AS model_metrics, mf.preview_size AS mesh_size, ${SHOP_COLS}`;
 export const ITEM_FROM = `FROM showcase_items i
   INNER JOIN users u ON u.id = i.user_id                                        -- ต้องมีเจ้าของเป็นผู้ใช้จริง
@@ -77,7 +109,9 @@ export const ITEM_FROM = `FROM showcase_items i
 `;
 
 /* ผลงานที่คนทั่วไปเห็นได้ — ต่อท้ายด้วย " AND ..." เพื่อกรองเพิ่ม */
-export const ITEM_SQL = `SELECT ${ITEM_COLS} ${ITEM_FROM} WHERE i.is_public = true`;
+/* [RULE] ผลงาน Collab โชว์เมื่อร้านกดรับแล้ว (PUBLISHED) และไม่หมดอายุ — เวลา 7 วันใช้กับคำขอที่รอกดรับเท่านั้น (server/collab.js) */
+export const COLLAB_LIVE = `(NOT i.is_customer_collab OR i.showcase_status = 'PUBLISHED')`;
+export const ITEM_SQL = `SELECT ${ITEM_COLS} ${ITEM_FROM} WHERE i.is_public = true AND ${COLLAB_LIVE}`;
 
 /* ดูชนิดไฟล์จาก "ไบต์แรก ๆ ของไฟล์จริง" ไม่เชื่อชื่อไฟล์หรือหัวจดหมาย
    (ไฟล์ JPEG ขึ้นต้นด้วย FF D8 FF เสมอ, PNG ขึ้นต้นด้วย 89 50 4E 47 ...) */

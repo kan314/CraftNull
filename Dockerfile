@@ -18,6 +18,8 @@ ENV VITE_LINE_OA_ID=${VITE_LINE_OA_ID}
 COPY index.html vite.config.js ./
 COPY public ./public
 COPY src ./src
+# ปลั๊กอินบีบไฟล์ตอน build (vite.config.js เรียกใช้)
+COPY scripts/precompress.js ./scripts/precompress.js
 RUN npm run build
 
 # ---------- 3) dependency สำหรับรันอย่างเดียว ----------

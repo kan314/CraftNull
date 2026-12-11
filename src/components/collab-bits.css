@@ -1,0 +1,21 @@
+/* ผลงาน Collab (src/components/CollabBits.jsx) — เหลืองอำพันอ่อน ไม่เปลี่ยนธีมหลัก */
+.collab-av { display: inline-flex; flex: none; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px rgba(0, 0, 0, .1); }
+.collab-av .shop-logo { border-radius: 50% !important; }
+.collab-pill-x { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: #0F172A; background: rgba(251, 191, 36, .95);
+  border-radius: 999px; padding: 2px 10px 2px 3px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.collab-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 12px 0 4px; padding: 12px;
+  background: rgba(255, 251, 235, .7); border: 1px solid rgba(253, 230, 138, .8); border-radius: 12px; }
+.collab-card-l { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.collab-duo { position: relative; display: inline-flex; flex: none; width: 58px; height: 32px; }
+.collab-duo-a, .collab-duo-b { position: absolute; top: 0; display: inline-flex; border-radius: 10px; box-shadow: 0 0 0 2px #FFFBEB; }
+.collab-duo-a { left: 0; }
+.collab-duo-b { left: 24px; border-radius: 50%; }
+.collab-duo-i { position: absolute; left: 20px; bottom: -6px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
+  background: #F59E0B; color: #fff; box-shadow: 0 0 0 2px #FFFBEB; }
+.collab-card-t { display: grid; gap: 1px; min-width: 0; }
+.collab-card-t .lbl { font-size: 12px; color: #92400E; }
+.collab-card-t b { font-size: 15px; color: #0F172A; overflow-wrap: anywhere; }
+.collab-card-r { display: flex; flex-wrap: wrap; gap: 6px; }
+.collab-tag { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid #E2E8F0; background: #fff; color: #475569; }
+.collab-tag.is-open { color: #1D4ED8; background: #EFF6FF; border-color: #BFDBFE; }

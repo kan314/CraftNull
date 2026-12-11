@@ -49,7 +49,7 @@ export function maskUrl(raw) {
 /** ฐานข้อมูลที่เว็บต่ออยู่ตอนนี้ (ใช้กับแถบสถานะในหน้า /admin/database) */
 export function connectionInfo(kind) {
   if (kind === 'pglite') {
-    const dir = path.resolve(process.env.PGLITE_DIR || path.join(ROOT, 'server', 'data', 'pgdata'));
+    const dir = path.resolve(process.env.PGLITE_DIR || path.join(ROOT, 'server', 'data', 'pgdata-live'));
     return { kind, host: 'PGlite ในเครื่อง', location: dir.startsWith(ROOT) ? path.relative(ROOT, dir).replaceAll('\\', '/') : path.basename(dir) };
   }
   const direct = process.env.DIRECT_URL;

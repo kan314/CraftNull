@@ -27,7 +27,8 @@
  */
 import { requireUser } from './sessions.js';
 import { HttpError, json, readBody, readJson, text } from './http.js';
-import { BGS, CATEGORIES, ITEM_COLS, ITEM_FROM, itemOut, MAX_MESH, MAX_MODEL, MAX_PHOTO, MAX_WORKS, meshOk, MODEL_FORMATS, modelOk, num, SHAPES, sniff, WORK_MATERIALS } from './showcase-lib.js';
+import { resolveCategory } from './categories.js';
+import { clientDraft, BGS, COLLAB_LIVE, ITEM_COLS, ITEM_FROM, itemOut, MAX_MESH, MAX_MODEL, MAX_PHOTO, MAX_WORKS, meshOk, MODEL_FORMATS, modelOk, num, SHAPES, sniff, WORK_MATERIALS } from './showcase-lib.js';
 import { deleteBlobs, dropImages } from './blobs.js';
 import { putBlob, readBlob } from './storage.js';
 import { deleteMedia, mediaKeyOf, putMedia } from './media.js';
@@ -45,14 +46,14 @@ async function myShop(db, req) {
 
 async function ownWork(db, user, id) {
   if (!Number.isInteger(id)) throw new HttpError(400, 'รหัสผลงานไม่ถูกต้อง');
-  const { rows: [w] } = await db.query('SELECT showcase_id, image_id, image_path FROM showcase_items WHERE showcase_id = $1 AND user_id = $2 AND shop_code = $3', [id, user.id, user.shop_code]);
+  const { rows: [w] } = await db.query('SELECT showcase_id, image_id, image_path, is_customer_collab FROM showcase_items WHERE showcase_id = $1 AND user_id = $2 AND shop_code = $3', [id, user.id, user.shop_code]);
   if (!w) throw new HttpError(404, 'ไม่พบผลงานนี้ในร้านของคุณ');
   return w;
 }
 
-const mine = (db, user, extra = '', params = []) => db.query(
+const mine = async (db, user, extra = '', params = []) => db.query(
   `SELECT ${ITEM_COLS} ${ITEM_FROM} WHERE i.user_id = $1 AND i.shop_code = $2${extra} ORDER BY i.created_at DESC, i.showcase_id DESC`,
-  [user.id, user.shop_code, ...params]).then(r => r.rows.map(itemOut));
+  [user.id, user.shop_code, ...params]).then(r => r.rows.map(x => ({ ...itemOut(x), client_draft: clientDraft(x) })));
 
 export async function handleWorks(db, req, res, url, parts) {
   if (parts[0] !== 'seller' || parts[1] !== 'works') return false;
@@ -66,10 +67,10 @@ export async function handleWorks(db, req, res, url, parts) {
 
   if (req.method === 'POST' && parts.length === 2) {
     const b = await readJson(req);
-    const title = text(b.title, 120), category = text(b.category, 40), material = text(b.material_used, 20);
+    const title = text(b.title, 120), category = await resolveCategory(db, text(b.category, 40)), material = text(b.material_used, 20);
     const layer = Number(b.layer_height_mm), color = text(b.color_hex, 7);
     if (title.length < 3) throw new HttpError(400, 'ตั้งชื่อผลงานอย่างน้อย 3 ตัวอักษร');
-    if (!CATEGORIES.includes(category)) throw new HttpError(400, 'เลือกหมวดหมู่');
+    if (!category) throw new HttpError(400, 'เลือกหมวดหมู่ (หรือเพิ่มหมวดใหม่ก่อน)');
     if (!WORK_MATERIALS.includes(material)) throw new HttpError(400, 'เลือกวัสดุ');
     if (!(layer >= 0.01 && layer <= 1)) throw new HttpError(400, 'ความละเอียดชั้นต้องอยู่ระหว่าง 0.01–1 มม.');
     if (!/^#[0-9a-fA-F]{6}$/.test(color)) throw new HttpError(400, 'เลือกสีของชิ้นงาน');
@@ -78,16 +79,22 @@ export async function handleWorks(db, req, res, url, parts) {
     const { rows: [w] } = await db.query(
       `INSERT INTO showcase_items (user_id, shop_code, title, category, material_used, layer_height_mm, color_hex, shape, ratio, bg_hex, is_public, allow_external_print)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,1,$9,$10,$11) RETURNING showcase_id`,
-      [user.id, user.shop_code, title, category, material, layer, color.toUpperCase(), SHAPES[category], BGS[n % BGS.length], b.is_public !== false, b.allow_external_print === true]);
+      [user.id, user.shop_code, title, category, material, layer, color.toUpperCase(), SHAPES[category] || 'box', BGS[n % BGS.length], b.is_public !== false, b.allow_external_print === true]);
     json(res, 201, (await mine(db, user, ' AND i.showcase_id = $3', [w.showcase_id]))[0]);
     return true;
   }
 
   if (req.method === 'PATCH' && parts.length === 3) {
-    await ownWork(db, user, id);
+    const own = await ownWork(db, user, id);
     const b = await readJson(req);
+    // [RULE] งาน Collab: สิทธิ์ให้ร้านอื่นพิมพ์เป็นของลูกค้า (เลือกตอนยินยอม — server/collab.js) ร้านเปลี่ยนไม่ได้
+    if (own.is_customer_collab && 'allow_external_print' in b) throw new HttpError(403, 'สิทธิ์ให้ร้านอื่นพิมพ์งานนี้ลูกค้าเป็นผู้กำหนด ร้านเปลี่ยนไม่ได้');
     const sets = [], params = [id];
-    if (typeof b.is_public === 'boolean') { params.push(b.is_public); sets.push(`is_public = $${params.length}`); }
+    if (typeof b.is_public === 'boolean') {
+      params.push(b.is_public); sets.push(`is_public = $${params.length}`);
+      // [RULE] Collab: ซ่อน = HIDDEN / เปิดอีกครั้ง = PUBLISHED (ไม่มีวันหมดอายุ)
+      sets.push(`showcase_status = CASE WHEN NOT is_customer_collab THEN showcase_status WHEN $${params.length} THEN 'PUBLISHED' ELSE 'HIDDEN' END`);
+    }
     if (typeof b.allow_external_print === 'boolean') { params.push(b.allow_external_print); sets.push(`allow_external_print = $${params.length}`); }
     if (b.title !== undefined) {
       const title = text(b.title, 120);
@@ -215,7 +222,7 @@ export async function handleMesh(db, req, res, parts) {
   const id = Number(parts[1]);
   if (!Number.isInteger(id)) throw new HttpError(400, 'รหัสผลงานไม่ถูกต้อง');
   const { rows: [m] } = await db.query(`SELECT mf.preview, mf.preview_key FROM model_files mf
-     JOIN showcase_items i ON i.showcase_id = mf.showcase_id AND i.is_public = true
+     JOIN showcase_items i ON i.showcase_id = mf.showcase_id AND i.is_public = true AND ${COLLAB_LIVE}
      JOIN shops s ON s.shop_code = i.shop_code AND s.user_id = i.user_id
     WHERE mf.showcase_id = $1 AND (mf.preview IS NOT NULL OR mf.preview_key IS NOT NULL)`, [id]);
   if (!m) throw new HttpError(404, 'ผลงานนี้ไม่มีโมเดล 3 มิติ');

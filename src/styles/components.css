@@ -18,3 +18,15 @@
 html[data-theme="cyber"] .m-shop { border-radius: 0; }
 html[data-theme="cyber"] .m-shop:hover { background: rgba(0,240,255,.08); }
 html[data-theme="cyber"] .m-client { border-radius: 0; }
+
+/* ช่องติ๊กพร้อมคำอธิบาย (หลังบ้านร้าน + หน้าแอดมินลูกค้าองค์กร) */
+.works-chk { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 1.5; }
+.works-chk input { margin-top: 4px; }
+
+/* ---------- ดีไซเนอร์ (Beta): ป้าย BETA + ลิงก์ใต้กล่องอัปโหลด (src/components/designer/BriefLink.jsx) ---------- */
+.beta-pill { display: inline-block; padding: 0 6px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 11px; line-height: 18px; font-style: normal; font-weight: 600; vertical-align: middle; }
+.nav-links .beta-pill { margin-left: 6px; }
+.brief-link { margin-top: 12px; padding: 6px 0; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 14.5px; line-height: 1.65; text-align: left; cursor: pointer; }
+.brief-link span { color: var(--blue); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.brief-link b { color: var(--blue); font-weight: 500; }
+.brief-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }

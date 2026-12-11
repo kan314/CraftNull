@@ -93,12 +93,13 @@ CREATE INDEX IF NOT EXISTS showcase_category_idx ON showcase_items (category);
 -- แยกกันด้วยช่อง role  และเข้าระบบได้ 3 แบบ (provider):
 --   local    = สมัครด้วยอีเมล/เบอร์โทร + รหัสผ่าน
 --   google   = เข้าด้วยบัญชี Google
---   facebook = เข้าด้วยบัญชี Facebook
+--   line     = เข้าด้วยบัญชี LINE
+--   facebook = บัญชีเก่าเท่านั้น (เลิกใช้แล้ว สมัครใหม่ไม่ได้ เก็บค่าไว้ไม่ให้แถวเดิมหาย)
 --   demo     = บัญชีตัวอย่างสำหรับทดลองระบบ (ไม่มีรหัสผ่าน ปิดได้ในเว็บจริง)
 CREATE TABLE IF NOT EXISTS users (
   id             serial PRIMARY KEY,
   provider       text NOT NULL,
-  provider_id    text NOT NULL,   -- local: อีเมลหรือเบอร์ที่ใช้ล็อกอิน / google, facebook: รหัสผู้ใช้จากเว็บนั้น
+  provider_id    text NOT NULL,   -- local: อีเมลหรือเบอร์ที่ใช้ล็อกอิน / google, line: รหัสผู้ใช้จากเว็บนั้น
   email          text,
   name           text NOT NULL,
   avatar_url     text,
@@ -118,7 +119,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS ship_address text NOT NULL DEFAULT ''
 ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_edited_at timestamptz;
 -- กฎตรวจค่า: ลบของเก่าแล้วใส่ใหม่ทุกครั้ง เพื่อให้กฎล่าสุดมีผลเสมอ
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_provider_check;
-ALTER TABLE users ADD CONSTRAINT users_provider_check CHECK (provider IN ('local', 'google', 'facebook', 'demo'));
+ALTER TABLE users ADD CONSTRAINT users_provider_check CHECK (provider IN ('local', 'google', 'line', 'facebook', 'demo'));
 ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;
 ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('buyer', 'seller', 'admin', 'SUPER_ADMIN'));
 
@@ -178,11 +179,11 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user_idx ON sessions (user_id);
 
--- ── บัตรคิวชั่วคราวตอนกดเข้าระบบด้วย Google / Facebook (อายุ 10 นาที) ─────────────────
+-- ── บัตรคิวชั่วคราวตอนกดเข้าระบบด้วย Google / LINE (อายุ 10 นาที) ─────────────────
 CREATE TABLE IF NOT EXISTS oauth_states (
   state          text PRIMARY KEY,     -- รหัสสุ่มที่ต้องตรงกันตอนขาไปและขากลับ
   provider       text NOT NULL,
-  code_verifier  text NOT NULL,        -- ใช้ยืนยันกับ Google/Facebook ว่าเราคือคนเดิม (PKCE)
+  code_verifier  text NOT NULL,        -- ใช้ยืนยันกับ Google/LINE ว่าเราคือคนเดิม (PKCE)
   next_path      text NOT NULL DEFAULT '/',  -- ล็อกอินเสร็จแล้วพากลับหน้าไหน
   created_at     timestamptz NOT NULL DEFAULT now()
 );
@@ -264,6 +265,12 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_amount   numeric(10,2);   -- �
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at       timestamptz;
 -- กฎเหล็ก: ยอดที่ล็อกไว้ ห้ามซ้ำกันเด็ดขาด (ถ้า 2 คำขอสุ่มได้เลขเดียวกันพร้อมกัน ฐานข้อมูลจะปฏิเสธคำขอที่ช้ากว่า แล้วระบบสุ่มใหม่)
 CREATE UNIQUE INDEX IF NOT EXISTS orders_locked_amount_idx ON orders (locked_amount) WHERE locked_amount IS NOT NULL;
+-- หมดเวลาชำระ 15 นาที (server/order-expiration.js): Soft-Cancel ไม่ลบแถว
+--   last_locked_amount  ยอดที่เคยล็อกไว้ (ไว้ตรวจเมื่อลูกค้าโอนมาช้า หลังคืนเศษสตางค์เข้ากองกลางแล้ว)
+--   cancel_reason       เหตุผลที่ยกเลิก เช่น 'PAYMENT_TIMEOUT'
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS last_locked_amount numeric(10,2);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancel_reason      text;
+CREATE INDEX IF NOT EXISTS orders_pending_expiry_idx ON orders (qr_expires_at) WHERE status = 'awaiting_payment' AND qr_expires_at IS NOT NULL;
 
 -- สลิปที่ใช้ไปแล้ว: สลิปใบเดียวใช้จ่ายได้ครั้งเดียว (กันเอาสลิปเก่ามาใช้ซ้ำ)
 CREATE TABLE IF NOT EXISTS payment_slips (
@@ -550,6 +557,13 @@ ALTER TABLE shops DROP CONSTRAINT IF EXISTS shops_dropoff_fee_check;
 ALTER TABLE shops ADD CONSTRAINT shops_dropoff_fee_check CHECK (dropoff_fee_thb >= 0 AND dropoff_fee_thb <= 5000);
 ALTER TABLE shops DROP CONSTRAINT IF EXISTS shops_delivery_check;
 ALTER TABLE shops ADD CONSTRAINT shops_delivery_check CHECK (allow_courier_delivery OR allow_dropoff_pickup);   -- ต้องเปิดอย่างน้อย 1 วิธี
+-- เวลาเตรียมงานและการจัดส่งต่อ 1 ออเดอร์ (ทุกแพ็กเกจ) — ใช้คิดวันพร้อมส่ง / วันถึงมือ (src/lib/ship-date.js)
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS order_handling_hours   integer NOT NULL DEFAULT 24;   -- สไลซ์ / เก็บฐานพิมพ์ / แกะซัพพอร์ต / ถ่าย QC / แพ็ก
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS daily_cutoff_hour      integer NOT NULL DEFAULT 14;   -- เวลาตัดรอบส่งพัสดุประจำวัน (14 = 14:00 น.)
+ALTER TABLE shops ADD COLUMN IF NOT EXISTS working_days           text[] NOT NULL DEFAULT ARRAY['MON','TUE','WED','THU','FRI','SAT'];
+ALTER TABLE shops DROP CONSTRAINT IF EXISTS shops_handling_check;
+ALTER TABLE shops ADD CONSTRAINT shops_handling_check CHECK (order_handling_hours BETWEEN 1 AND 168 AND daily_cutoff_hour BETWEEN 0 AND 23
+  AND cardinality(working_days) >= 1 AND working_days <@ ARRAY['SUN','MON','TUE','WED','THU','FRI','SAT']);
 
 -- ── ที่อยู่แบบละเอียด (ของผู้ใช้ หรือ ของร้าน) ─────────────────────────────────────────────
 -- latitude/longitude = พิกัดตัวจังหวัด (โดยประมาณ) ใช้คิดระยะทางระหว่างร้านกับลูกค้า
@@ -594,8 +608,8 @@ CREATE OR REPLACE FUNCTION shops_sync_address() RETURNS trigger LANGUAGE plpgsql
 DECLARE p th_provinces;
 BEGIN
   SELECT * INTO p FROM th_provinces WHERE code = NEW.province_code;
-  INSERT INTO addresses (shop_code, label, recipient_name, address_line, district_name, province_code, province_name, latitude, longitude)
-  VALUES (NEW.shop_code, 'ร้าน', NEW.shop_name, NEW.full_address, coalesce(NEW.district_name, ''), NEW.province_code, coalesce(NEW.province_name, ''), p.lat, p.lon)
+  INSERT INTO addresses (shop_code, address_type, label, recipient_name, address_line, district_name, province_code, province_name, latitude, longitude)
+  VALUES (NEW.shop_code, 'SHOP', 'ร้าน', NEW.shop_name, NEW.full_address, coalesce(NEW.district_name, ''), NEW.province_code, coalesce(NEW.province_name, ''), p.lat, p.lon)
   ON CONFLICT (shop_code) WHERE shop_code IS NOT NULL DO UPDATE SET
     recipient_name = EXCLUDED.recipient_name, address_line = EXCLUDED.address_line, district_name = EXCLUDED.district_name,
     province_code = EXCLUDED.province_code, province_name = EXCLUDED.province_name,
@@ -745,6 +759,25 @@ CREATE TABLE IF NOT EXISTS order_qc_logs (
   checked_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS order_qc_logs_order_idx ON order_qc_logs (order_id, checked_at DESC, id DESC);
+-- AI QC ทั้งร้าน pro และ amateur + ชุดข้อมูลเทรน + คำร้องโต้แย้งผลของร้าน pro (server/qc.js, server/qc-appeal.js)
+--   shop_tier          ระดับร้านตอนตรวจ (ไว้ดูย้อนหลัง แม้ร้านเปลี่ยนระดับภายหลัง)
+--   dataset_weight     น้ำหนักตัวอย่างในชุดข้อมูลเทรน (pro 2.0 / amateur 1.0)
+--   diagnostics        ตัวเลขวินิจฉัยจากบริการ AI: ความตรงตามแบบ %, ผิวงาน %, คุณภาพรูป, วิธีแก้ (remediation_th)
+--   appeal_*           ร้าน pro ยื่นโต้แย้งผล FAILED ได้ — แอดมินตอบภายใน 3 ชม. (APPROVED = ปลดล็อกการจัดส่ง)
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS shop_tier          text CHECK (shop_tier IN ('pro', 'amateur'));
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS dataset_weight     real NOT NULL DEFAULT 1.0;
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS diagnostics        jsonb;
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS appeal_status      text NOT NULL DEFAULT 'NONE'
+  CHECK (appeal_status IN ('NONE', 'PENDING', 'APPROVED', 'REJECTED'));
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS appeal_reason      text;
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS appeal_deadline_at timestamptz;
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS appeal_created_at  timestamptz;
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS appeal_decided_by  integer REFERENCES users(id);
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS appeal_decided_at  timestamptz;
+ALTER TABLE order_qc_logs ADD COLUMN IF NOT EXISTS appeal_note        text;
+-- [RULE] คำร้องค้างได้ทีละ 1 ต่อคำสั่งซื้อ (ฐานข้อมูลบังคับเอง)
+CREATE UNIQUE INDEX IF NOT EXISTS order_qc_logs_one_pending_idx ON order_qc_logs (order_id) WHERE appeal_status = 'PENDING';
+CREATE INDEX IF NOT EXISTS order_qc_logs_appeal_idx ON order_qc_logs (appeal_deadline_at) WHERE appeal_status = 'PENDING';
 CREATE TABLE IF NOT EXISTS order_qc_photos (
   qc_log_id  integer NOT NULL REFERENCES order_qc_logs(id) ON DELETE CASCADE,
   image_id   integer NOT NULL REFERENCES images(id) ON DELETE CASCADE,
@@ -1357,3 +1390,315 @@ CREATE INDEX IF NOT EXISTS boost_tx_click_idx ON boost_transactions (shop_id, vi
 ALTER TABLE shop_payments DROP CONSTRAINT IF EXISTS shop_payments_purpose_check;
 ALTER TABLE shop_payments ADD CONSTRAINT shop_payments_purpose_check
   CHECK (purpose IN ('plan_starter', 'plan_pro_studio', 'wallet', 'boost_50', 'boost_199', 'boost_499'));
+-- สถานะรายการจ่ายของร้าน: expired = ค้างเกิน 30 นาทีไม่ได้จ่าย (server/shop-payment-expiry.js)
+ALTER TABLE shop_payments DROP CONSTRAINT IF EXISTS shop_payments_status_check;
+ALTER TABLE shop_payments ADD CONSTRAINT shop_payments_status_check CHECK (status IN ('pending', 'paid', 'cancelled', 'expired'));
+
+-- หลักฐานการยอมรับเงื่อนไข (Clickwrap) — server/terms-consent.js · ฉบับ = LEGAL_ENTITY.version (src/lib/legal-config.js)
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_version text;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
+ALTER TABLE shops  ADD COLUMN IF NOT EXISTS terms_version text;
+ALTER TABLE shops  ADD COLUMN IF NOT EXISTS terms_accepted_at timestamptz;
+-- ลบไฟล์ 3D ลูกค้าแล้วเมื่อไร (server/file-retention.js) — NULL = ยังไม่ลบ
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS files_purged_at timestamptz;
+
+-- ยืนยันรับสินค้าอัตโนมัติ 7 วันหลังร้านแจ้งจัดส่ง + ลูกค้าแจ้งปัญหา (server/order-release.js)
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipped_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS dispute_opened_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS dispute_reason text;
+-- ข้อมูลเก่า: เติมเวลาจัดส่งจากประวัติ (รันซ้ำได้ — เติมเฉพาะแถวที่ยังว่าง)
+UPDATE orders o SET shipped_at = (SELECT max(e.created_at) FROM order_events e WHERE e.order_id = o.id AND e.status = 'shipped')
+ WHERE o.status IN ('shipped', 'completed_paid_100') AND o.shipped_at IS NULL;
+-- ผลตัดสินเรื่องแจ้งปัญหาโดยแอดมิน (server/disputes.js): RELEASE = ปล่อยเงินให้ร้าน / REFUND = คืนเงินลูกค้า
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS dispute_resolution text CHECK (dispute_resolution IN ('RELEASE', 'REFUND'));
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS dispute_resolved_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS dispute_resolved_by integer REFERENCES users(id);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS dispute_note text;
+
+-- โมเดล 3D ที่หมุนในการ์ดหน้าแรก (server/site-hero.js) — แถวเดียว id = 1 / ไม่มีแถว = วาดเคสเซ็นเซอร์ smart_sensor_housing_v3.step จากโค้ด
+-- [RULE] เก็บเมชแสดงผล CNM1 (mesh_bytes เมื่อ STORAGE_DRIVER=db, ไม่งั้น mesh_key ในคลังไฟล์) ไม่เก็บไฟล์ต้นฉบับ
+CREATE TABLE IF NOT EXISTS site_hero_config (
+  id                smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  display_file_name text NOT NULL,                 -- ชื่อไฟล์ที่แสดงบนหัวการ์ด (ชื่อที่แอดมินอัปโหลด/แก้)
+  dim_x_mm          real NOT NULL CHECK (dim_x_mm > 0),
+  dim_y_mm          real NOT NULL CHECK (dim_y_mm > 0),
+  dim_z_mm          real NOT NULL CHECK (dim_z_mm > 0),
+  default_material  text NOT NULL DEFAULT 'PETG' CHECK (default_material IN ('PLA Matte', 'PETG', 'Resin')),
+  mesh_bytes        bytea,
+  mesh_key          text,
+  updated_at        timestamptz NOT NULL DEFAULT now(),
+  updated_by        integer REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT site_hero_mesh_check CHECK (mesh_bytes IS NOT NULL OR mesh_key IS NOT NULL)
+);
+
+-- ============================================================================
+-- Collab: ลูกค้าอนุญาตให้ร้านโชว์งานของตน แลกโค้ดส่วนลด (server/collab.js)
+--   orders.allow_portfolio_showcase  ลูกค้ายินยอมแล้ว (ถอนผ่านหน้าเว็บไม่ได้)
+--   orders.collab_display_name       ชื่อที่ลูกค้าเลือกให้แสดง (ชื่อโปรไฟล์ หรือ "User #id")
+--   orders.collab_reward_code        โค้ดส่วนลดที่ได้ (promo_codes.code ของร้านนั้น ใช้ครั้งเดียว)
+--   showcase_items.source_order_id   ผลงานที่มาจากออเดอร์นี้ (1 ออเดอร์ = 1 ผลงาน)
+-- ============================================================================
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS allow_portfolio_showcase boolean NOT NULL DEFAULT false;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS collab_display_name text;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS collab_reward_code text;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS collab_consented_at timestamptz;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS source_order_id integer UNIQUE REFERENCES orders(id) ON DELETE SET NULL;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS is_customer_collab boolean NOT NULL DEFAULT false;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS collab_credit_name text;
+CREATE INDEX IF NOT EXISTS orders_collab_idx ON orders (shop_code) WHERE allow_portfolio_showcase;
+
+-- ============================================================================
+-- หมวดหมู่ผลงาน (server/categories.js) — ค่าเริ่มต้น 4 หมวด + ร้าน/ผู้ใช้เพิ่มเองได้
+--   [RULE] ชื่อซ้ำไม่ได้แบบไม่สนตัวพิมพ์เล็ก-ใหญ่ (unique index บน lower(name))
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS portfolio_categories (
+  id                  serial PRIMARY KEY,
+  name                text NOT NULL CHECK (char_length(name) BETWEEN 2 AND 40),
+  slug                text NOT NULL,
+  created_by_user_id  integer REFERENCES users(id) ON DELETE SET NULL,
+  is_default          boolean NOT NULL DEFAULT false,
+  created_at          timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS portfolio_categories_name_idx ON portfolio_categories (lower(name));
+INSERT INTO portfolio_categories (name, slug, is_default) VALUES
+  ('Smart Home', 'smart-home', true), ('อะไหล่วิศวกรรม', 'engineering-parts', true),
+  ('Mixed Media', 'mixed-media', true), ('โมเดลตั้งโชว์', 'display-models', true)
+ON CONFLICT DO NOTHING;
+
+-- ============================================================================
+-- อายุคำขอ Collab (server/collab.js) — นับ 7 วันเฉพาะ "รอร้านกดรับ" เท่านั้น
+--   orders.showcase_status: PENDING_REVIEW (ลูกค้าอนุญาตแล้ว รอร้านกดรับ) → PUBLISHED (โชว์ถาวร) · EXPIRED (ร้านไม่กดรับใน 7 วัน)
+--   showcase_items.showcase_status (เฉพาะงาน Collab): PUBLISHED / HIDDEN (ร้านซ่อนเอง)
+--   orders.collab_pending_expires_at = เวลาที่ลูกค้าอนุญาต + 7 วัน · กดรับแล้ว = NULL
+--   [RULE] ผลงานที่เผยแพร่แล้ว และผลงานที่ร้านอัปโหลดเอง ไม่มีวันหมดอายุ · showcase_expires_at เลิกใช้ (เป็น NULL เสมอ)
+-- ============================================================================
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS showcase_published_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS showcase_expires_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS showcase_status text;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS collab_pending_expires_at timestamptz;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS allow_external_shop_print boolean NOT NULL DEFAULT false;   -- ให้ร้านอื่นรับพิมพ์แบบนี้ (ลูกค้าเลือก) → คัดลอกไปผลงานตอนเผยแพร่
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS collab_consented_at timestamptz;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS showcase_published_at timestamptz;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS showcase_expires_at timestamptz;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS showcase_status text;
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_showcase_status_check;
+ALTER TABLE showcase_items DROP CONSTRAINT IF EXISTS showcase_items_showcase_status_check;
+-- แปลงข้อมูลเดิม: ผลงาน Collab ที่เคยหมดเวลา 7 วัน กลับมาโชว์ (ร้านซ่อนเอง = ยังซ่อน)
+UPDATE showcase_items SET showcase_status = CASE WHEN is_public THEN 'PUBLISHED' ELSE 'HIDDEN' END,
+    showcase_published_at = COALESCE(showcase_published_at, created_at), showcase_expires_at = NULL
+  WHERE is_customer_collab AND (showcase_status IS NULL OR showcase_status NOT IN ('PUBLISHED', 'HIDDEN') OR showcase_published_at IS NULL OR showcase_expires_at IS NOT NULL);
+UPDATE orders o SET showcase_status = 'PUBLISHED', showcase_published_at = i.showcase_published_at
+  FROM showcase_items i WHERE i.source_order_id = o.id AND (o.showcase_status IS DISTINCT FROM 'PUBLISHED' OR o.showcase_published_at IS NULL);
+UPDATE orders SET showcase_status = 'PUBLISHED' WHERE showcase_published_at IS NOT NULL AND showcase_status <> 'PUBLISHED';   -- เคยเผยแพร่แล้วร้านลบเอง
+UPDATE orders SET showcase_status = 'PENDING_REVIEW' WHERE allow_portfolio_showcase AND (showcase_status IS NULL OR showcase_status = 'PENDING_PUBLISH');
+UPDATE orders SET collab_pending_expires_at = COALESCE(collab_consented_at, now()) + interval '7 days' WHERE showcase_status = 'PENDING_REVIEW' AND collab_pending_expires_at IS NULL;
+UPDATE orders SET collab_pending_expires_at = NULL, showcase_expires_at = NULL WHERE showcase_status = 'PUBLISHED' AND (collab_pending_expires_at IS NOT NULL OR showcase_expires_at IS NOT NULL);
+ALTER TABLE orders ADD CONSTRAINT orders_showcase_status_check CHECK (showcase_status IN ('PENDING_REVIEW', 'PUBLISHED', 'EXPIRED'));
+ALTER TABLE showcase_items ADD CONSTRAINT showcase_items_showcase_status_check CHECK (showcase_status IN ('PUBLISHED', 'HIDDEN'));
+CREATE INDEX IF NOT EXISTS orders_collab_pending_idx ON orders (collab_pending_expires_at) WHERE showcase_status = 'PENDING_REVIEW';
+
+-- ============================================================================
+-- ลูกค้า / บริษัทผู้สั่งผลิต (Featured Client) ที่ผูกกับผลงาน — server/clients.js
+--   client_status: PENDING ร้านเสนอ (ยังไม่โชว์) · VERIFIED ผู้ดูแลตรวจแล้ว (โชว์สาธารณะ) · REJECTED ไม่ผ่าน · NULL ไม่ได้ระบุ
+--   client_shop_code มีค่า = ชื่อ/โลโก้อ่านสดจากร้านนั้น · is_featured_client ตั้งได้เฉพาะผู้ดูแล
+-- ============================================================================
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS client_user_id integer REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS client_shop_code text REFERENCES shops(shop_code) ON DELETE SET NULL;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS client_company_name text;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS client_logo_url text;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS client_industry_tag text;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS client_website_url text;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS client_bio text;
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS client_status text CHECK (client_status IN ('PENDING', 'VERIFIED', 'REJECTED'));
+ALTER TABLE showcase_items ADD COLUMN IF NOT EXISTS is_featured_client boolean NOT NULL DEFAULT false;
+
+-- ============================================================================
+-- นักออกแบบ + สแกน 3 มิติ (Beta) และโครงสำหรับงานในอนาคต (CNC / เลเซอร์ · แพลตฟอร์มฟรีแลนซ์ · ร้านจ้างร้าน · AI สร้างโมเดล)
+--   designer_profiles (1 ผู้ใช้ = 1 โปรไฟล์, ผูกร้านได้ 1 ร้าน) · design_requests (บรีฟลูกค้า) → orders
+--   shop_capabilities (เครื่องที่ไม่ใช่เครื่องพิมพ์ 3 มิติ) · shop_collab_tasks (ร้าน A จ้างร้าน B ทำงานย่อย)
+--   [RULE] เพิ่มตารางใหม่เท่านั้น ไม่แก้ users / shops / orders · id เป็น uuid, รหัสที่อ้างถึงใช้ชนิดเดียวกับตารางเดิม
+--   [RULE] คอลัมน์ *_json เป็นข้อมูลเสริมที่ขยายได้ ห้ามเก็บรหัสผ่าน / token ของแพลตฟอร์มอื่น
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS designer_profiles (
+  id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id                  integer NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  shop_code                text UNIQUE REFERENCES shops(shop_code) ON DELETE SET NULL,   -- มีค่า = สตูดิโอออกแบบ + พิมพ์ในร้านเดียว
+  display_name             text NOT NULL,
+  bio                      varchar(160),
+  province_name            text,                                  -- ใช้จับคู่งานสแกนที่ต้องส่งชิ้นงานจริง
+  capabilities             text[] NOT NULL DEFAULT '{}',
+  starting_price_thb       numeric(10,2) CHECK (starting_price_thb >= 0),
+  is_accepting_jobs        boolean NOT NULL DEFAULT true,
+  line_url                 text,
+  fastwork_url             text,
+  external_platforms_json  jsonb,   -- [{ platform: 'fastwork' | 'fiverr' | 'upwork', profileUrl, externalId, verified }]
+  created_at               timestamptz NOT NULL DEFAULT now(),
+  updated_at               timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT designer_profiles_capabilities_check CHECK (capabilities <@ ARRAY['3D_MODELING', 'CAD_PARTS', '3D_SCANNING'])
+);
+CREATE INDEX IF NOT EXISTS designer_profiles_capabilities_idx ON designer_profiles USING gin (capabilities);
+CREATE INDEX IF NOT EXISTS designer_profiles_province_idx ON designer_profiles (province_name) WHERE is_accepting_jobs;
+
+CREATE TABLE IF NOT EXISTS design_requests (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  customer_id           integer REFERENCES users(id) ON DELETE SET NULL,   -- NULL = ผู้เยี่ยมชม (ใช้ guest_contact)
+  guest_contact         text,                                  -- ข้อมูลส่วนตัว: LINE / เบอร์ / อีเมล ห้ามส่งออกหน้าสาธารณะ
+  service_category      text NOT NULL,
+  prompt_text           text NOT NULL,
+  reference_image_urls  text[] NOT NULL DEFAULT '{}',
+  optional_specs_json   jsonb,   -- { dimensionsMm, provinceName, budgetThb, targetTechnology }
+  ai_analysis_json      jsonb,   -- สเปกที่ AI สรุป วัสดุแนะนำ ความยาก และไฟล์ .stl/.step ที่สร้างในอนาคต
+  matched_designer_ids  uuid[] NOT NULL DEFAULT '{}',          -- designer_profiles.id (อาร์เรย์ทำ FK ไม่ได้ → ตอนอ่านต้องข้ามโปรไฟล์ที่ถูกลบ)
+  converted_order_id    integer REFERENCES orders(id) ON DELETE SET NULL,
+  status                text NOT NULL DEFAULT 'OPEN',
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT design_requests_category_check CHECK (service_category IN ('3D_MODELING', 'CAD_PARTS', '3D_SCANNING', 'CNC_MACHINING', 'AI_PROMPT_TO_3D')),
+  CONSTRAINT design_requests_status_check CHECK (status IN ('OPEN', 'MATCHED', 'IN_PROGRESS', 'COMPLETED'))
+);
+CREATE INDEX IF NOT EXISTS design_requests_status_idx ON design_requests (status, created_at DESC);
+CREATE INDEX IF NOT EXISTS design_requests_customer_idx ON design_requests (customer_id);
+CREATE INDEX IF NOT EXISTS design_requests_order_idx ON design_requests (converted_order_id);
+CREATE INDEX IF NOT EXISTS design_requests_matched_idx ON design_requests USING gin (matched_designer_ids);
+
+CREATE TABLE IF NOT EXISTS shop_capabilities (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  shop_code      text NOT NULL REFERENCES shops(shop_code) ON DELETE CASCADE,
+  tech_category  text NOT NULL,
+  machine_model  text NOT NULL,          -- เช่น 'EinScan Pro HD', 'CNC 3-Axis 6040', 'xTool M2'
+  specs_json     jsonb,                  -- { workAreaMm, accuracyMm, supportedMaterials }
+  is_active      boolean NOT NULL DEFAULT true,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT shop_capabilities_tech_check CHECK (tech_category IN ('3D_SCANNING', 'CNC_MILLING', 'LASER_CUTTING', 'FINISHING'))
+);
+CREATE INDEX IF NOT EXISTS shop_capabilities_shop_idx ON shop_capabilities (shop_code);
+CREATE INDEX IF NOT EXISTS shop_capabilities_tech_idx ON shop_capabilities (tech_category) WHERE is_active;
+
+CREATE TABLE IF NOT EXISTS shop_collab_tasks (
+  id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  parent_order_id       integer REFERENCES orders(id) ON DELETE SET NULL,
+  requester_shop_code   text NOT NULL REFERENCES shops(shop_code) ON DELETE RESTRICT,   -- ร้าน A (มีเรื่องเงิน ลบร้านทิ้งไม่ได้ เหมือน orders)
+  provider_shop_code    text REFERENCES shops(shop_code) ON DELETE SET NULL,            -- ร้าน B · NULL = ยังไม่มีร้านรับ
+  task_type             text NOT NULL,
+  brief_notes           text NOT NULL,
+  attachment_urls       text[] NOT NULL DEFAULT '{}',
+  deliverable_file_url  text,            -- key ใน storage ส่วนตัว ไม่ใช่ลิงก์สาธารณะ (ให้โหลดผ่านลิงก์ชั่วคราวเท่านั้น)
+  agreed_price_thb      numeric(10,2) CHECK (agreed_price_thb >= 0),
+  status                text NOT NULL DEFAULT 'REQUESTED',
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT shop_collab_tasks_type_check CHECK (task_type IN ('3D_SCAN_TO_CAD', 'CNC_SUBPART', 'OVERFLOW_PRINT', 'LASER_CUT')),
+  CONSTRAINT shop_collab_tasks_status_check CHECK (status IN ('DRAFT', 'REQUESTED', 'IN_PROGRESS', 'DELIVERED', 'COMPLETED')),
+  CONSTRAINT shop_collab_tasks_shops_check CHECK (provider_shop_code <> requester_shop_code)   -- จ้างร้านตัวเองไม่ได้
+);
+CREATE INDEX IF NOT EXISTS shop_collab_tasks_requester_idx ON shop_collab_tasks (requester_shop_code, status);
+CREATE INDEX IF NOT EXISTS shop_collab_tasks_provider_idx ON shop_collab_tasks (provider_shop_code, status);
+CREATE INDEX IF NOT EXISTS shop_collab_tasks_order_idx ON shop_collab_tasks (parent_order_id);
+
+-- ฐานข้อมูลที่เคยสร้างตารางด้วยชื่อค่าแบบเดิม → แปลงค่าแล้วเปลี่ยนเงื่อนไข (ทำครั้งเดียว รันซ้ำไม่มีผล)
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'designer_profiles_capabilities_check' AND pg_get_constraintdef(oid) LIKE '%CAD_ENGINEERING%') THEN
+    ALTER TABLE designer_profiles DROP CONSTRAINT designer_profiles_capabilities_check;
+    UPDATE designer_profiles SET capabilities = array_remove(array_replace(capabilities, 'CAD_ENGINEERING', 'CAD_PARTS'), 'CNC_PROGRAMMING');
+    ALTER TABLE designer_profiles ADD CONSTRAINT designer_profiles_capabilities_check CHECK (capabilities <@ ARRAY['3D_MODELING', 'CAD_PARTS', '3D_SCANNING']);
+  END IF;
+  IF EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'shop_collab_tasks_type_check' AND pg_get_constraintdef(oid) LIKE '%CNC_PART%') THEN
+    ALTER TABLE shop_collab_tasks DROP CONSTRAINT shop_collab_tasks_type_check, DROP CONSTRAINT shop_collab_tasks_status_check;
+    UPDATE shop_collab_tasks SET status = CASE status WHEN 'ACCEPTED' THEN 'IN_PROGRESS' ELSE status END,
+      task_type = CASE task_type WHEN 'CNC_PART' THEN 'CNC_SUBPART' WHEN 'CAD_DESIGN' THEN '3D_SCAN_TO_CAD' ELSE task_type END;
+    ALTER TABLE shop_collab_tasks
+      ADD CONSTRAINT shop_collab_tasks_type_check CHECK (task_type IN ('3D_SCAN_TO_CAD', 'CNC_SUBPART', 'OVERFLOW_PRINT', 'LASER_CUT')),
+      ADD CONSTRAINT shop_collab_tasks_status_check CHECK (status IN ('DRAFT', 'REQUESTED', 'IN_PROGRESS', 'DELIVERED', 'COMPLETED'));
+  END IF;
+END $$;
+
+-- ============================================================================
+-- งาน CNC (เร็วๆ นี้): ระดับเครื่อง + วัสดุอ้างอิง ใช้โดย server/cnc.js · รายชื่อผู้สนใจ
+--   [RULE] ราคา / ความเร็วตัดที่ใส่ตั้งต้นเป็นตัวเลขประมาณ ยังไม่ยืนยันกับร้านจริง → ไม่แสดงต่อสาธารณะ แก้ในตารางก่อนเปิดใช้
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS cnc_machine_classes (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  tier_code            text NOT NULL UNIQUE CHECK (tier_code IN ('CLASS_1_DESKTOP', 'CLASS_2_PROSUMER', 'CLASS_3_ROUTER', 'CLASS_4_INDUSTRIAL')),
+  name_th              text NOT NULL,
+  example_machines     text NOT NULL,
+  hourly_rate_min_thb  numeric(10,2) NOT NULL CHECK (hourly_rate_min_thb >= 0),
+  hourly_rate_max_thb  numeric(10,2) NOT NULL,
+  supported_materials  text[] NOT NULL DEFAULT '{}',       -- cnc_material_baselines.material_code
+  CONSTRAINT cnc_machine_classes_rate_check CHECK (hourly_rate_max_thb >= hourly_rate_min_thb)
+);
+CREATE TABLE IF NOT EXISTS cnc_material_baselines (
+  id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  material_code            text NOT NULL UNIQUE CHECK (material_code IN ('ACRYLIC_3MM', 'PLYWOOD_10MM', 'ALUMINUM_6061', 'POM_DELRIN')),
+  name_th                  text NOT NULL,
+  thickness_mm             numeric(6,2) NOT NULL CHECK (thickness_mm > 0),   -- ความหนาแผ่นที่ราคาอ้างถึง ใช้หาจำนวนรอบกัด
+  sheet_price_per_sqm_thb  numeric(10,2) NOT NULL CHECK (sheet_price_per_sqm_thb >= 0),
+  feed_rate_mm_per_min     integer NOT NULL CHECK (feed_rate_mm_per_min > 0),
+  pass_depth_mm            numeric(6,2) NOT NULL CHECK (pass_depth_mm > 0)
+);
+INSERT INTO cnc_machine_classes (tier_code, name_th, example_machines, hourly_rate_min_thb, hourly_rate_max_thb, supported_materials) VALUES
+  ('CLASS_1_DESKTOP',    'ตั้งโต๊ะ (Desktop Hobby)',      'CNC 3018, Genmitsu 4040',          100,  200, ARRAY['ACRYLIC_3MM', 'PLYWOOD_10MM']),
+  ('CLASS_2_PROSUMER',   'กึ่งมืออาชีพ (Prosumer)',       'Shapeoko, Onefinity',              250,  450, ARRAY['ACRYLIC_3MM', 'PLYWOOD_10MM', 'POM_DELRIN', 'ALUMINUM_6061']),
+  ('CLASS_3_ROUTER',     'เราเตอร์แผ่นใหญ่ (CNC Router)', 'CNC Router 1325 (1300 × 2500 mm)', 400,  800, ARRAY['ACRYLIC_3MM', 'PLYWOOD_10MM', 'POM_DELRIN']),
+  ('CLASS_4_INDUSTRIAL', 'อุตสาหกรรม (Industrial VMC)',   'Haas VF-2, Brother Speedio',       900, 1800, ARRAY['ALUMINUM_6061', 'POM_DELRIN'])
+ON CONFLICT (tier_code) DO NOTHING;
+INSERT INTO cnc_material_baselines (material_code, name_th, thickness_mm, sheet_price_per_sqm_thb, feed_rate_mm_per_min, pass_depth_mm) VALUES
+  ('ACRYLIC_3MM',   'อะคริลิก 3 mm',         3,   900, 1200, 1.5),
+  ('PLYWOOD_10MM',  'ไม้อัด / ไม้เนื้อแข็ง 10 mm', 10,  450, 2000, 4),
+  ('ALUMINUM_6061', 'อะลูมิเนียม 6061',       6,  3500,  400, 0.5),
+  ('POM_DELRIN',    'POM (Delrin)',          6,  2800, 1200, 1.5)
+ON CONFLICT (material_code) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS cnc_waitlist_leads (
+  id                     uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id                integer REFERENCES users(id) ON DELETE SET NULL,
+  contact_line_or_email  text NOT NULL,                    -- ข้อมูลส่วนตัว ใช้ติดต่อกลับเท่านั้น
+  material_interest      text NOT NULL,
+  project_notes          text NOT NULL DEFAULT '',
+  attachment_url         text,                             -- key ใน private/leads ไม่ใช่ลิงก์สาธารณะ
+  created_at             timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS cnc_waitlist_leads_created_idx ON cnc_waitlist_leads (created_at DESC);
+
+-- ============================================================================
+-- เครือข่ายพันธมิตร (เร็วๆ นี้): พันธมิตรที่ประกาศแล้ว + ผู้สนใจที่กรอกฟอร์ม (server/alliance.js)
+--   [RULE] alliance_partners แสดงต่อสาธารณะ → ทีมงานเพิ่มเองเมื่อตกลงกันจริงแล้ว ฟอร์มจากคนนอกลง alliance_interest_leads เท่านั้น
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS alliance_partners (
+  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name                text NOT NULL,
+  partner_type        text NOT NULL CHECK (partner_type IN ('FREELANCE_PLATFORM', 'CNC_WORKSHOP', '3D_SCAN_STUDIO', 'MATERIAL_SUPPLIER')),
+  website_url         text CHECK (website_url LIKE 'https://%'),
+  logo_url            text,
+  integration_status  text NOT NULL DEFAULT 'COMING_SOON' CHECK (integration_status IN ('COMING_SOON', 'BETA', 'ACTIVE')),
+  description_th      text NOT NULL,
+  created_at          timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS alliance_interest_leads (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id       integer REFERENCES users(id) ON DELETE SET NULL,
+  org_name      text NOT NULL,
+  partner_type  text NOT NULL CHECK (partner_type IN ('FREELANCE_PLATFORM', 'CNC_WORKSHOP', '3D_SCAN_STUDIO', 'MATERIAL_SUPPLIER')),
+  contact       text NOT NULL,                             -- ข้อมูลส่วนตัว ใช้ติดต่อกลับเท่านั้น
+  notes         text NOT NULL DEFAULT '',
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS alliance_interest_leads_created_idx ON alliance_interest_leads (created_at DESC);
+
+-- ============================================================================
+-- ความสนใจของลูกค้า + ฟีดส่วนตัวหน้า /explore (server/onboarding.js, server/explore-ranker.js)
+--   [RULE] บัญชีที่มีอยู่ก่อน = ถือว่าผ่านหน้าต้อนรับแล้ว (DEFAULT true ตอนเพิ่มช่อง) บัญชีสมัครใหม่ = false
+--          รันซ้ำได้: ช่องมีแล้ว ADD COLUMN ไม่ทำอะไร ค่าของผู้ใช้จึงไม่ถูกทับ
+--   preferred_categories  ที่ลูกค้าเลือกเอง · preferred_materials  ระบบจำจากของที่ใส่ตะกร้า
+--   ai_affinity           น้ำหนักความสนใจต่อหมวด เพิ่มเมื่อดู/ใส่ตะกร้า เช่น { "SMART_HOME": 1.5 }
+-- ============================================================================
+ALTER TABLE users ADD COLUMN IF NOT EXISTS onboarding_completed boolean NOT NULL DEFAULT true;
+ALTER TABLE users ALTER COLUMN onboarding_completed SET DEFAULT false;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_categories text[] NOT NULL DEFAULT '{}';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_materials  text[] NOT NULL DEFAULT '{}';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_affinity jsonb NOT NULL DEFAULT '{}'::jsonb;
+-- ชนิดที่อยู่: ของลูกค้า / ของร้าน (แถวของร้านสร้างโดย shops_sync_address)
+ALTER TABLE addresses ADD COLUMN IF NOT EXISTS address_type text NOT NULL DEFAULT 'CUSTOMER_SHIPPING';
+UPDATE addresses SET address_type = 'SHOP' WHERE shop_code IS NOT NULL AND address_type <> 'SHOP';
+ALTER TABLE addresses DROP CONSTRAINT IF EXISTS addresses_type_check;
+ALTER TABLE addresses ADD CONSTRAINT addresses_type_check CHECK (address_type IN ('CUSTOMER_SHIPPING', 'SHOP'));

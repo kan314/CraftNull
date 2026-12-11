@@ -14,3 +14,5 @@ backups
 # ไฟล์ค่าลับของแบบ 2 เครื่อง (infra/*/.env.pc, .env.pi)
 **/.env.pc
 **/.env.pi
+
+logs

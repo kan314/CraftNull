@@ -2,12 +2,13 @@
  * @file server/explore.js
  * @description ฟีดหน้า "สำรวจผลงาน" (/explore) รวม 2 ตารางจริงในฐานข้อมูล
  * @access Public
- * @dependencies server/http.js, server/products.js, server/showcase.js, src/lib/recommend.js (BOOST_CLICK_COST)
+ * @dependencies server/http.js, server/products.js, server/showcase.js, server/sessions.js, server/onboarding.js, src/lib/recommend.js (BOOST_CLICK_COST)
  *               ตาราง: img, shops, users, showcase_items, images
  *
  * GET /api/explore → { items, counts: { total, products, works }, featured: ร้านที่เปิด Boost (แถบร้านแนะนำ) }
  *   PORTFOLIO = showcase_items ที่ is_public = true (ผลงานจริงของร้าน → สั่งพิมพ์ตามแบบที่ /quote)
  *   PRODUCT   = shop_products ที่ is_active = true (สินค้าพร้อมขาย/สลักชื่อได้ → หน้าสินค้าของร้าน)
+ *   personal = ลำดับ "สำหรับคุณ" เฉพาะผู้ที่ล็อกอินและมีความสนใจ/ที่อยู่หลัก (server/explore-ranker.js) ไม่งั้น null
  * ไม่รวมร้านทดสอบของผู้ดูแล (is_sandbox) ไม่มีข้อมูลตัวอย่างฝังในโค้ด
  *
  * การจัดลำดับ (Smart Feed Ranking):
@@ -19,6 +20,9 @@
 import { json } from './http.js';
 import { PRODUCT_SQL, productOut } from './products.js';
 import { ITEM_SQL, itemOut, SHOP_COLS, shopOut } from './showcase.js';
+import { currentUser } from './sessions.js';
+import { tasteOf } from './onboarding.js';
+import { personalFeed } from './explore-ranker.js';
 import { BOOST_CLICK_COST } from '../src/lib/recommend.js';
 
 const PRODUCTS_SQL = `
@@ -72,12 +76,14 @@ export async function handleExplore(db, req, res, parts) {
                WHERE s.is_boost_active AND s.boost_credits >= $1 AND s.accepting AND NOT s.is_sandbox ORDER BY random() LIMIT 8`, [BOOST_CLICK_COST]),
   ]);
   const now = Date.now();
-  const works = w.map(r => ({ type: 'PORTFOLIO', key: `w-${r.showcase_id}`, ...itemOut(r) }));
+  const works = w.map(r => ({ type: 'PORTFOLIO', key: `w-${r.showcase_id}`, ...itemOut(r), created_at: r.created_at }));
   const products = p.map(r => productCard(r, now))
     .sort((a, b) => b.rank - a.rank || new Date(b.created_at) - new Date(a.created_at) || b.product_id - a.product_id);
+  const items = interleave(products, works);
+  const me = await currentUser(db, req), taste = me && await tasteOf(db, me.id);   // [PROCESS] ไม่ล็อกอิน = ฟีดปกติ
   res.setHeader('Cache-Control', 'no-store');
   json(res, 200, {
-    items: interleave(products, works),
+    items, personal: taste ? personalFeed(items, taste, now) : null,
     counts: { total: products.length + works.length, products: products.length, works: works.length },
     featured: f.map(r => { const s = shopOut(r); return { shop_code: s.shop_code, shop_name: s.shop_name, logo: s.logo, logo_url: s.logo_url,
       province: s.province, quality_tier: s.quality_tier, rating_avg: s.rating_avg, rating_count: s.rating_count, jobs_done: s.stats.done }; }),

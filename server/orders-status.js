@@ -27,14 +27,25 @@ export const ACTIONS = {
   ship:    { who: 'seller', from: ['printing_paid_50'],             to: 'shipped' },
 };
 
-export async function changeStatus(db, user, code, action, body) {
+/* [PROCESS] ของที่ต้องคืนเมื่อคำสั่งซื้อถูกยกเลิก (ผู้ซื้อกดเอง หรือหมดเวลาชำระ — server/order-expiration.js) */
+export async function releaseOrderHolds(tx, o) {
+  await queueRemove(tx, o.shop_code, o.order_code);
+  await cancelTaxDocs(tx, o.id);
+  await releasePromo(tx, { orderId: o.id });   // คืนสิทธิ์โค้ดส่วนลดให้ลูกค้าใช้ใหม่ได้
+  // สินค้าพร้อมส่งที่จองไว้ตอนสั่ง → คืนสต็อกให้ร้าน
+  await tx.query(`UPDATE shop_products p SET stock_qty = p.stock_qty + i.qty FROM order_items i
+                   WHERE i.order_id = $1 AND i.product_id = p.id AND i.stock_mode = 'IN_STOCK'`, [o.id]);
+}
+
+/* opts.auto = ระบบทำแทน (ยืนยันรับสินค้าอัตโนมัติ server/order-release.js) — ข้ามการเช็กเจ้าของ ไม่มีผู้กด */
+export async function changeStatus(db, user, code, action, body, opts = {}) {
   const rule = ACTIONS[action];
   return db.transaction(async tx => {
     // FOR UPDATE = "จองแถวนี้ไว้ก่อน" ถ้ามีคนกดพร้อมกัน 2 ครั้ง อีกคนต้องรอ จึงไม่เกิดการตัดสต็อกซ้ำ
     const { rows: [o] } = await tx.query('SELECT * FROM orders WHERE order_code = $1 FOR UPDATE', [code]);
     // ผู้ซื้อแตะได้เฉพาะคำสั่งซื้อของตัวเอง ร้านแตะได้เฉพาะงานของร้านตัวเอง
     // (ตอบ "ไม่พบ" เหมือนกัน เพื่อไม่บอกใบ้ว่าเลขนี้มีอยู่จริง)
-    const mine = o && (rule.who === 'buyer' ? o.buyer_id === user.id : o.shop_code === user.shop_code);
+    const mine = o && (opts.auto ? action === 'confirm' : rule.who === 'buyer' ? o.buyer_id === user.id : o.shop_code === user.shop_code);
     if (!mine) throw new HttpError(404, 'ไม่พบคำสั่งซื้อนี้');
     if (!rule.from.includes(o.status)) throw new HttpError(409, 'สถานะคำสั่งซื้อเปลี่ยนไปแล้ว ลองรีเฟรชหน้า');
 
@@ -55,12 +66,7 @@ export async function changeStatus(db, user, code, action, body) {
       note = 'CraftNull ถือเงินไว้ให้ ร้านยังไม่ได้รับจนกว่าจะเริ่มงาน';
       extra.afterPaid = true;
     } else if (action === 'cancel') {
-      await queueRemove(tx, o.shop_code, o.order_code);
-      await cancelTaxDocs(tx, o.id);
-      await releasePromo(tx, { orderId: o.id });   // คืนสิทธิ์โค้ดส่วนลดให้ลูกค้าใช้ใหม่ได้
-      // สินค้าพร้อมส่งที่จองไว้ตอนสั่ง → คืนสต็อกให้ร้าน
-      await tx.query(`UPDATE shop_products p SET stock_qty = p.stock_qty + i.qty FROM order_items i
-                       WHERE i.order_id = $1 AND i.product_id = p.id AND i.stock_mode = 'IN_STOCK'`, [o.id]);
+      await releaseOrderHolds(tx, o);
       title = 'ยกเลิกคำสั่งซื้อ';
       note = o.is_test_order ? 'ออเดอร์ทดลองระบบ ไม่มีเงินต้องคืน' : o.status === 'escrow_held' ? `คืนเงิน ${fmtTHB(total)} จากบัญชีพักเงินกลางภายใน 1–2 วันทำการ` : 'ยังไม่ได้ชำระเงิน';
     } else if (action === 'start') {
@@ -96,8 +102,8 @@ export async function changeStatus(db, user, code, action, body) {
       title = o.is_test_order ? 'ร้านเริ่มพิมพ์ (ออเดอร์ทดลอง ไม่มีการโอนเงิน)' : `ร้านเริ่มพิมพ์ และปลดล็อกงวดแรก ${fmtTHB(first)}`;
       note = o.is_test_order ? `${p.name}${stockNote}` : `โอนงวดแรก ${pct}% ให้ร้านตามระบบพักเงินกลาง (อีก ${100 - pct}% เมื่อลูกค้ารับของ) • ${p.name}${stockNote}`;
     } else if (action === 'ship') {
-      // ร้านระดับ amateur ต้องผ่าน AI ตรวจคุณภาพก่อนส่ง (server/qc.js)
-      await requireQcPassed(tx, o);
+      // [RULE] ร้านทุกระดับต้องผ่าน AI QC ก่อนส่ง (server/qc.js) — ยกเว้นออเดอร์ทดลองที่ไม่ได้ส่งของจริง
+      if (!o.is_test_order) await requireQcPassed(tx, o);
       if (o.is_test_order && body.label) throw new HttpError(409, 'ออเดอร์ทดลองไม่ต้องออกใบปะหน้าจริง กดส่งได้เลย');
       if (o.is_test_order && !text(body.tracking, 40)) {
         // ออเดอร์ทดลอง: ไม่ต้องจัดส่งจริง กดส่งได้โดยไม่ต้องกรอกเลขพัสดุ
@@ -126,17 +132,19 @@ export async function changeStatus(db, user, code, action, body) {
       note = `${extra.carrier} • ${extra.tracking}`;
     } else if (action === 'confirm') {
       // จำนวนงานสำเร็จ (shops.jobs_done) นับใหม่อัตโนมัติด้วย trigger orders_stats_trg (schema.sql)
+      if (opts.auto && o.dispute_opened_at) throw new HttpError(409, 'ลูกค้าแจ้งปัญหาไว้ ระงับการยืนยันอัตโนมัติ');
       title = o.is_test_order ? 'ยืนยันจบออเดอร์ทดลองระบบ' : `ได้รับสินค้าแล้ว และโอนงวดที่สองให้ร้าน ${fmtTHB(second)}`;
-      note = 'ผู้ซื้อยืนยันรับพัสดุ งานนี้เสร็จสมบูรณ์';
+      note = opts.auto ? `ระบบยืนยันรับสินค้าอัตโนมัติ: ครบ ${opts.days} วันหลังร้านแจ้งจัดส่ง และลูกค้าไม่ได้แจ้งปัญหา` : 'ผู้ซื้อยืนยันรับพัสดุ งานนี้เสร็จสมบูรณ์';
     }
 
     await tx.query(
       `UPDATE orders SET status = $1, carrier = COALESCE($2, carrier), tracking = COALESCE($3, tracking), photos = COALESCE($4, photos),
               paid_amount = COALESCE($5, paid_amount), paid_at = CASE WHEN $5::numeric IS NULL THEN paid_at ELSE now() END,
               locked_amount = CASE WHEN $1 IN ('escrow_held', 'cancelled') THEN NULL ELSE locked_amount END,   -- จ่ายแล้ว/ยกเลิก = คืนเศษสตางค์
+              shipped_at = CASE WHEN $1 = 'shipped' THEN now() ELSE shipped_at END,   -- เริ่มนับวันยืนยันอัตโนมัติ
               updated_at = now()
         WHERE id = $6`, [rule.to, extra.carrier ?? null, extra.tracking ?? null, extra.photos ?? null, extra.paid ?? null, o.id]);
-    await addEvent(tx, o.id, rule.to, title, note, user.id);
+    await addEvent(tx, o.id, rule.to, title, note, user?.id ?? null);
     if (extra.afterPaid) await docIssued(tx, o.id, user.id);
     return o.id;
   });

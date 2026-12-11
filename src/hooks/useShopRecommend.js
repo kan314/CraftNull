@@ -8,6 +8,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../lib/api.js';
 import { provinceByName } from '../lib/thai.js';
+import { usePersonalRev } from '../lib/personal.js';
 
 /**
  * จังหวัด / ที่อยู่ลูกค้า
@@ -18,10 +19,11 @@ export function useCustomerPlace(user) {
   const [prov, setProvState] = useState(() => localStorage.getItem('cn_prov') || 'กรุงเทพมหานคร');
   const setProv = v => { setProvState(v); localStorage.setItem('cn_prov', v); };
   const [myAddr, setMyAddr] = useState(null);
+  const rev = usePersonalRev();   // เพิ่งบันทึกที่อยู่ในหน้าต้อนรับ → อ่านใหม่
   useEffect(() => {
     if (!user) { setMyAddr(null); return; }
     api('/api/profile').then(p => { if (p.address?.province_code) { setMyAddr(p.address); setProv(p.address.province_name); } }).catch(() => {});
-  }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user?.id, rev]); // eslint-disable-line react-hooks/exhaustive-deps
   const provCode = provinceByName(prov)?.code || '';
   const place = myAddr?.province_code && myAddr.province_code === provCode
     ? { province_code: myAddr.province_code, district_name: myAddr.district_name } : { province_code: provCode, district_name: '' };

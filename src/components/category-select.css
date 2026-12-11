@@ -1,0 +1,3 @@
+/* ช่องเพิ่มหมวดหมู่ใหม่ (src/components/CategorySelect.jsx) */
+.cat-add { display: flex; gap: 6px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.cat-add .input { flex: 1 1 140px; height: 32px; min-width: 0; }

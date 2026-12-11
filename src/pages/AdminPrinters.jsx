@@ -14,6 +14,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import CraftNullLogo from '../components/CraftNullLogo.jsx';
 import { useSudo } from '../components/SudoPasswordModal.jsx';
 import { BLANK, PrinterModelDialog, toBody, toForm } from '../components/admin/PrinterModelDialog.jsx';
 import { api } from '../lib/api.js';
@@ -80,7 +81,7 @@ export default function AdminPrinters() {
   return (
     <div className="pg-adb pg-apr pg-apc">
       <header className="adb-top">
-        <Link to="/" className="adb-brand">Craft<b>Null</b></Link>
+        <Link to="/" className="adb-brand"><CraftNullLogo size={22} /></Link>
         <h1>ฐานข้อมูลสเปกเครื่องพิมพ์</h1>
         <span className="adb-kind">Super Admin • {user.name}</span>
         <Link to="/admin/pricing-baseline" className="apr-toplink">ราคากลางขั้นต่ำ</Link>

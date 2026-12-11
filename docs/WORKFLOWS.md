@@ -27,7 +27,7 @@
 |---|---|---|
 | `users` | ผู้ใช้ทุกคน: ชื่อ อีเมล/เบอร์ รหัสผ่าน (แบบบดแล้ว) บทบาท `buyer` / `seller` / `admin` | — |
 | `sessions` | "บัตรผ่าน" ของคนที่ล็อกอินอยู่ (เก็บแค่ลายนิ้วมือ hash ของบัตร) | `users` |
-| `oauth_states` | รหัสลับชั่วคราวตอนล็อกอินด้วย Google/Facebook | — |
+| `oauth_states` | รหัสลับชั่วคราวตอนล็อกอินด้วย Google/LINE | — |
 | `shops` | ร้านพิมพ์: ชื่อ ระดับ ต้นทุน การเปิดเผยที่ตั้ง (`location_visibility` + `province` / `district` เขต/อำเภอ / `full_address` — แก้ได้ที่หลังบ้าน › ตั้งค่าร้าน ผ่าน PATCH `/api/seller/shop`; หน้าร้านแสดงเขตเมื่อชี้เมาส์ และกดแล้วเปิดแผนที่ Google Maps ระดับเขต หรือระดับถนนถ้าเลือก "แสดงที่อยู่เต็ม") **เจ้าของร้าน** (`user_id` → `users.id` ON DELETE CASCADE, NOT NULL — ร้านต้องมีบัญชีผู้ใช้จริงเสมอ) **แพ็กเกจ** (`saas_plan` + `plan_expires_at`) กระเป๋าค่าส่ง และ JSON: `printers` (เครื่อง+คิวงาน), `settings` (ข้อมูลเอกสาร/โดเมน), `ai_summary` | `users` |
 | `shop_failures` | บันทึกงานพิมพ์เสีย (เส้นอะไร กี่กรัม สาเหตุ) | `shops`, `orders` |
 | `shop_wallet_tx` | สมุดบัญชีกระเป๋าค่าส่ง: เติมเงิน / ค่าใบปะหน้า | `shops` |
@@ -51,7 +51,7 @@
 
 ```
 ผู้ใช้ใหม่ ──► สมัคร (POST /api/auth/register)       ──► role = buyer (ผู้ซื้อ)
-           ──► Google / Facebook (/api/auth/google/start) ──► role = buyer
+           ──► Google / LINE (/api/auth/google/start) ──► role = buyer
 ผู้ซื้อ   ──► กด "เปิดร้าน" (POST /api/seller/shop)    ──► ได้ร้าน 1 ร้าน, role = seller (ยังสั่งซื้อได้ตามปกติ)
 ```
 
@@ -68,7 +68,7 @@
 /login กด "ลืมรหัสผ่าน?" ──► กรอกอีเมล (POST /api/auth/forgot) ──► ตอบข้อความเดิมเสมอ (ไม่บอกว่ามีบัญชีไหม)
    └─ ถ้าเป็นบัญชีอีเมล+รหัสผ่าน: สุ่มรหัสลิงก์ → เก็บแค่ sha256 ในตาราง password_resets (อายุ 30 นาที ใช้ได้ครั้งเดียว)
       ──► ส่งอีเมลมีลิงก์ APP_URL/reset-password?token=…
-   └─ ถ้าสมัครด้วย Google/Facebook: ส่งอีเมลบอกให้กดปุ่ม Google/Facebook แทน (ไม่มีรหัสให้ตั้ง)
+   └─ ถ้าสมัครด้วย Google/LINE: ส่งอีเมลบอกให้กดปุ่ม Google/LINE แทน (ไม่มีรหัสให้ตั้ง)
 ลูกค้ากดลิงก์ ──► เช็กลิงก์ (POST /api/auth/reset-check) ──► ตั้งรหัสใหม่ 2 ช่อง (POST /api/auth/reset)
    ──► เปลี่ยนรหัส + ยกเลิกลิงก์อื่นที่ค้าง + ออกจากระบบทุกเครื่องเดิม ──► ล็อกอินเครื่องนี้ให้ พากลับหน้าแรก
 ```
@@ -222,7 +222,7 @@
 - `http.js` เครื่องมือกลาง: ตอบ JSON, อ่านข้อมูล, คุกกี้, กัน CSRF
 - `sessions.js` บัตรผ่าน: ออกบัตร ตรวจบัตร ฉีกบัตร, `requireUser`
 - `accounts.js` สมัคร/ล็อกอินด้วยรหัสผ่าน, บัญชีตัวอย่าง
-- `auth.js` ล็อกอินด้วย Google/Facebook, `/me`, `/logout`
+- `auth.js` ล็อกอินด้วย Google/LINE, `/me`, `/logout`
 - `orders.js` คำสั่งซื้อ + ตารางกติกาเปลี่ยนสถานะ
 - `payments.js` QR พร้อมเพย์ + ล็อกเศษสตางค์ + ตรวจสลิป 3 ข้อ
 - `slip.js` คุยกับ SlipOK / EasySlip แล้วแปลงคำตอบเป็นรูปแบบเดียว

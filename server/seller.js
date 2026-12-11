@@ -36,6 +36,7 @@
  * (ปุ่ม "เริ่มพิมพ์" และ "ส่งของ" อยู่ใน server/orders.js เพราะเป็นการเปลี่ยนสถานะคำสั่งซื้อ)
  */
 import { HttpError, json, readJson, text } from './http.js';
+import { recordTerms } from './terms-consent.js';
 import { addDefaultNozzle, dashboard, intIn, matType, myShop, newShopCode, numIn, shopRow, VIS } from './seller-lib.js';
 import { requireUser, userById } from './sessions.js';
 import { provinceByName } from '../src/lib/thai.js';
@@ -43,6 +44,7 @@ import { catalogFor, cleanShopPricing, modelFor } from './pricingBaseline.js';
 import { PLANS, requireFeature } from './plans.js';
 import { handleSellerStock } from './seller-stock.js';
 import { handleSellerPrinters } from './seller-printers.js';
+import { parseHandling } from './shop-handling.js';
 import { evaluatePromo } from './promos.js';
 import { createShopPayment, shopPaymentOut } from './payments.js';
 import { refreshSummary } from './ai.js';
@@ -81,6 +83,7 @@ export async function handleSeller(db, req, res, parts) {
           JSON.stringify([{ id: 'P1', name: 'เครื่อง 1', ...printer, catalog_id: catalogFor(printer)?.id ?? null, loaded: null, queue: [] }])]);
       await tx.query(`UPDATE shops SET pricing_model_id = (SELECT id FROM printer_models WHERE name = $1) WHERE shop_code = $2`, [printer.model, code]);
       await addDefaultNozzle(tx, code, { id: 'P1', ...printer });   // หัวฉีด 0.4 mm ของเครื่องแรก
+      await recordTerms(tx, 'shops', code, body);   // [RULE] หลักฐานการยอมรับข้อตกลงร้านค้า
       await tx.query(`UPDATE users SET role = 'seller' WHERE id = $1 AND role = 'buyer'`, [user.id]);
     });
     const me = await userById(db, user.id);
@@ -125,6 +128,9 @@ export async function handleSeller(db, req, res, parts) {
            dropoff_fee_thb = COALESCE($3, dropoff_fee_thb), dropoff_instructions = COALESCE($4, dropoff_instructions) WHERE shop_code = $5`,
         [courier, dropoff, fee == null ? null : Math.round(fee * 100) / 100, where, shop]);
     }
+    // [RULE] เวลาเตรียมงาน / ตัดรอบส่ง / วันทำการ — ทุกแพ็กเกจตั้งได้ (server/shop-handling.js)
+    const hp = parseHandling(body);
+    if (hp) await db.query(`UPDATE shops SET ${hp.sql} WHERE shop_code = $${hp.vals.length + 1}`, [...hp.vals, shop]);
     await reply(200, shop);
     return true;
   }

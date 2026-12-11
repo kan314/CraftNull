@@ -67,8 +67,8 @@
 .tx-bar .paid { background: #34D399; }
 .tx-bar .held { background: #3B82F6; }
 .tx-log { list-style: none; margin: 16px 0 0; padding: 0; display: grid; }
-.tx-log li { display: grid; grid-template-columns: 108px 1fr auto; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; color: #475569; transition: color .3s, background .3s; }
-.tx-log li.done { color: #94A3B8; }
+.tx-log li { display: grid; grid-template-columns: 108px 1fr auto; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 8px; font-size: 13.5px; color: #7C8BA1; transition: color .3s, background .3s; }
+.tx-log li.done { color: #CBD5E1; }
 .tx-log li.now { color: #F8FAFC; background: rgba(59,130,246,.14); box-shadow: inset 2px 0 0 #3B82F6; }
 .tx-time { font-size: 12px; }
 .tx-amt { font-size: 12.5px; white-space: nowrap; }

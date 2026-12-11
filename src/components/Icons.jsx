@@ -24,16 +24,6 @@ export const PinIcon = () => (
   </svg>
 );
 
-export const LogoMark = () => (
-  <svg viewBox="0 0 32 32" aria-hidden="true">
-    <defs><clipPath id="lm"><circle cx="16" cy="16" r="11" /></clipPath></defs>
-    <g clipPath="url(#lm)" fill="currentColor">
-      {[0, 1, 2, 3, 4, 5, 6, 7].map(i => <rect key={i} x="3" y={5.2 + i * 2.8} width="26" height="1.7" rx=".8" opacity={0.35 + i * 0.09} />)}
-    </g>
-    <path d="M7 25 25 7" stroke="var(--blue)" strokeWidth="2.6" strokeLinecap="round" />
-  </svg>
-);
-
 export const ThemeIcon = () => (
   <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
     <path d="M2 5 5 2h9v6l-3 3v3H2V5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />

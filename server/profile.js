@@ -27,7 +27,7 @@ import { addressText, provinceByCode } from '../src/lib/thai.js';
 const ADDR_COLS = 'address_line, subdistrict_name, district_name, province_code, province_name, postal_code, latitude::float8 AS latitude, longitude::float8 AS longitude';
 
 /* ตรวจที่อยู่แบบละเอียด: ว่างทั้งหมด = ลบที่อยู่ / กรอกบางช่อง = บอกว่าขาดช่องไหน */
-function parseAddress(a) {
+export function parseAddress(a) {
   const v = { address_line: text(a?.address_line, 200), subdistrict_name: text(a?.subdistrict_name, 60), district_name: text(a?.district_name, 60),
     province_code: text(a?.province_code, 4), postal_code: text(a?.postal_code, 5) };
   if (Object.values(v).every(x => !x)) return null;
@@ -40,9 +40,18 @@ function parseAddress(a) {
   return { ...v, province_name: p.name, latitude: p.lat, longitude: p.lon };
 }
 
+/* แทนที่ที่อยู่จัดส่งหลักของผู้ใช้ (1 คนมีที่อยู่หลักได้แถวเดียว) — เรียกใน transaction เสมอ (ใช้ร่วมกับ server/onboarding.js) */
+export async function saveDefaultAddress(tx, userId, a) {
+  await tx.query('DELETE FROM addresses WHERE user_id = $1 AND is_default', [userId]);
+  await tx.query(
+    `INSERT INTO addresses (user_id, address_type, is_default, label, recipient_name, phone, address_line, subdistrict_name, district_name, province_code, province_name, postal_code, latitude, longitude)
+     VALUES ($1, 'CUSTOMER_SHIPPING', true, 'บ้าน', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [userId, a.name, a.phone, a.address_line, a.subdistrict_name, a.district_name, a.province_code, a.province_name, a.postal_code, a.latitude, a.longitude]);
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-async function loadProfile(db, id) {
+export async function loadProfile(db, id) {
   const { rows: [u] } = await db.query(
     `SELECT name, email, phone, ship_address, provider, provider_id, password_hash IS NOT NULL AS has_password, profile_edited_at
        FROM users WHERE id = $1`, [id]);
@@ -92,13 +101,7 @@ export async function handleProfile(db, req, res, parts) {
                           provider_id = $6, profile_edited_at = now()
           WHERE id = $1`, [me.id, name, email, phone, address, loginKey]);
       if (detail === null) await tx.query('DELETE FROM addresses WHERE user_id = $1', [me.id]);
-      if (detail) {
-        await tx.query('DELETE FROM addresses WHERE user_id = $1 AND is_default', [me.id]);
-        await tx.query(
-          `INSERT INTO addresses (user_id, label, recipient_name, phone, address_line, subdistrict_name, district_name, province_code, province_name, postal_code, latitude, longitude)
-           VALUES ($1, 'บ้าน', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-          [me.id, name, phone, detail.address_line, detail.subdistrict_name, detail.district_name, detail.province_code, detail.province_name, detail.postal_code, detail.latitude, detail.longitude]);
-      }
+      if (detail) await saveDefaultAddress(tx, me.id, { name, phone, ...detail });
     });
     json(res, 200, { user: await userById(db, me.id), profile: await loadProfile(db, me.id) });
     return true;

@@ -36,7 +36,7 @@ export function CartButton() {
 }
 
 function Thumb({ i }) {
-  if (i.image) return <img src={i.image} alt="" />;
+  if (i.image) return <img loading="lazy" decoding="async" src={i.image} alt="" />;
   if (i.cz) return <CustomizerThumb cfg={i.cz} base={i.colors?.base?.hex} ink={i.colors?.text?.hex || i.colors?.base?.hex} text={i.custom?.text} />;
   return <span className="cd-noimg" />;
 }
@@ -192,7 +192,7 @@ export default function CartDrawer() {
             <ul>
               {s.saved.map(x => (
                 <li key={`${x.kind}-${x.id}`} className="cd-line">
-                  <Link className="cd-img" to={x.kind === 'product' ? `/shop/${x.shop_code}/p/${x.id}` : `/explore#item-${x.id}`}>{x.image ? <img src={x.image} alt="" /> : <span className="cd-noimg" />}</Link>
+                  <Link className="cd-img" to={x.kind === 'product' ? `/shop/${x.shop_code}/p/${x.id}` : `/explore#item-${x.id}`}>{x.image ? <img loading="lazy" decoding="async" src={x.image} alt="" /> : <span className="cd-noimg" />}</Link>
                   <div className="cd-info">
                     <Link className="cd-t" to={x.kind === 'product' ? `/shop/${x.shop_code}/p/${x.id}` : `/explore#item-${x.id}`}>{x.title}</Link>
                     <p className="cd-sum">{x.kind === 'product' ? `${shopBy(x.shop_code)?.shop_name || x.shop_code}${x.price ? ` • เริ่ม ${fmtTHB(x.price)}` : ''}` : `ผลงานของร้าน ${shopBy(x.shop_code)?.shop_name || x.shop_code}`}</p>

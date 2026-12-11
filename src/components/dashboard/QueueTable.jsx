@@ -2,13 +2,14 @@
  * @file src/components/dashboard/QueueTable.jsx
  * @description ตารางคิวงานของร้าน: สถานะ ปุ่มเริ่มพิมพ์/ส่งของ/บันทึกงานเสีย/AI QC, ดาวน์โหลดไฟล์ต้นฉบับ (เฉพาะงานที่จ่ายแล้ว) และเมนูออกเอกสาร PDF
  * @access Private (Shop Owner — เจ้าของร้านของตัวเองเท่านั้น)
- * @dependencies src/components/DocBits.jsx, src/components/dashboard/dash-shared.jsx, src/data/catalog.js
+ * @dependencies src/components/AiQcFailDetail.jsx (ป้ายนับถอยหลังคำร้อง), src/components/DocBits.jsx, src/components/dashboard/dash-shared.jsx, src/data/catalog.js
  *               API: /api/seller/documents, /api/orders
  */
 import { useEffect, useRef, useState } from 'react';
 import { DocIcon, DownloadIcon } from '../DocBits.jsx';
 import { DOC_TYPES, ST } from './dash-shared.jsx';
 import { fmtTHB } from '../../data/catalog.js';
+import { AppealCountdown } from '../AiQcFailDetail.jsx';
 
 /* ปุ่ม "ออกเอกสาร PDF ▾": รวมใบเสนอราคา / ใบวางบิล / ใบกำกับภาษี ไว้ในเมนูเดียว (ใบกำกับภาษีเฉพาะร้านที่จด VAT) */
 function DocMenu({ code, vat }) {
@@ -62,7 +63,9 @@ export function QueueTable({ rows, act, busy, can, vat }) {
           // ออเดอร์ทดลองไม่ได้ผ่านสลิปจริง / ไม่ออกเอกสารการเงิน (ยอด ฿0)
           const label = o.test && o.status === 'escrow_held' ? 'ข้ามชำระเงิน (ทดลอง) รอเริ่มพิมพ์' : st;
           const b = (a, kind, text) => <button className={`btn btn-${kind} btn-sm`} disabled={busy === o.id} onClick={() => act(a, o)}>{text}</button>;
-          const qcLocked = o.qc_required && o.qc?.status !== 'PASSED';
+          // ผ่าน = ผล AI ล่าสุด PASSED หรือแอดมินอนุมัติคำร้องโต้แย้งผล (ร้าน pro)
+          const qcLocked = o.qc_required && o.qc?.status !== 'PASSED' && o.qc?.appeal_status !== 'APPROVED';
+          const appealPending = o.qc?.appeal_status === 'PENDING';
           const docs = o.status !== 'cancelled' && !o.test && can.documents ? <DocMenu code={o.id} vat={vat} /> : null;
           return (
             <tr key={o.id} className={o.test ? 'is-test' : undefined}>
@@ -77,8 +80,8 @@ export function QueueTable({ rows, act, busy, can, vat }) {
                   <ModelDownload o={o} />
                   {o.status === 'escrow_held' && b('start', 'primary', 'ยืนยันรับงาน & เริ่มพิมพ์')}
                   {o.status === 'printing_paid_50' && (qcLocked
-                    // ร้านระดับ amateur: ต้องผ่าน AI ตรวจคุณภาพก่อน ปุ่มส่งของจึงจะกดได้ (เซิร์ฟเวอร์ก็ตรวจซ้ำ)
-                    ? <>{b('qc', 'primary', 'อัปโหลดรูปตรวจงาน (AI QC)')}
+                    // [RULE] ทุกร้าน (pro + amateur): ต้องผ่าน AI ตรวจคุณภาพก่อน ปุ่มส่งของจึงจะกดได้ (เซิร์ฟเวอร์ก็ตรวจซ้ำ)
+                    ? <>{!appealPending && b('qc', 'primary', 'อัปโหลดรูปตรวจงาน (AI QC)')}
                       <button type="button" className="btn btn-secondary btn-sm" disabled aria-describedby={`qcn-${o.id}`}>ส่งของ</button>
                       {b('fail', 'danger', 'บันทึกงานพิมพ์เสีย')}</>
                     : <>{b('ship', 'primary', 'ส่งของ')}{b('fail', 'danger', 'บันทึกงานพิมพ์เสีย')}</>)}
@@ -86,9 +89,13 @@ export function QueueTable({ rows, act, busy, can, vat }) {
                 </div>
                 {o.status === 'printing_paid_50' && o.qc_required && (
                   qcLocked
-                    ? <p id={`qcn-${o.id}`} className={`qc-note${o.qc?.status === 'FAILED' ? ' is-fail' : ''}`}>
-                      {o.qc?.status === 'FAILED' ? 'AI ตรวจล่าสุดไม่ผ่าน พิมพ์ใหม่แล้วอัปโหลดรูปตรวจอีกครั้ง' : 'ต้องผ่านการตรวจคุณภาพด้วย AI ก่อนจัดส่ง'}</p>
-                    : <p className="qc-note is-pass">ผ่านการตรวจคุณภาพด้วย AI แล้ว (ความสมบูรณ์โครงสร้าง <span className="mono">{o.qc.confidence}%</span>)</p>)}
+                    ? appealPending
+                      ? <p id={`qcn-${o.id}`} className="qc-note"><AppealCountdown deadline={o.qc.appeal_deadline_at} now={o.qc.now} /></p>
+                      : <p id={`qcn-${o.id}`} className={`qc-note${o.qc?.status === 'FAILED' ? ' is-fail' : ''}`}>
+                        {o.qc?.appeal_status === 'REJECTED' ? 'แอดมินตรวจคำร้องแล้ว ยังไม่ผ่านเกณฑ์ พิมพ์ใหม่แล้วอัปโหลดรูปตรวจอีกครั้ง'
+                          : o.qc?.status === 'FAILED' ? 'AI ตรวจล่าสุดไม่ผ่าน พิมพ์ใหม่แล้วอัปโหลดรูปตรวจอีกครั้ง' : 'ต้องผ่านการตรวจคุณภาพด้วย AI ก่อนจัดส่ง'}</p>
+                    : <p className="qc-note is-pass"><span className="badge-qc-pass">AI QC ผ่านแล้ว</span>{o.qc?.appeal_status === 'APPROVED'
+                      ? ' (แอดมินอนุมัติคำร้อง)' : <> ความสมบูรณ์โครงสร้าง <span className="mono">{o.qc.confidence}%</span></>}</p>)}
                 {/* แถวล่าง: เอกสาร */}
                 {docs && <div className="acts-row">{docs}</div>}
               </div></td>

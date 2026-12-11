@@ -2,13 +2,13 @@
  * @file server/db.js
  * @description ประตูเข้าฐานข้อมูล PostgreSQL
  * @access Internal (ฝั่งเซิร์ฟเวอร์ ไม่มี Route ให้เรียกตรง)
- * @dependencies server/backup.js (สำรองก่อนอัปเดตโครงสร้าง), server/admin-setup.js
+ * @dependencies server/backup.js (สำรองก่อนอัปเดตโครงสร้าง), server/admin-setup.js, server/db-lock.js
  *               ตาราง: th_provinces, jsonb_to_recordset, shops, addresses, craftnull_meta (ค่า hash ของ schema.sql)
  *
  * เปรียบฐานข้อมูลเป็น "ตู้เก็บเอกสาร" ไฟล์นี้คือ "กุญแจตู้" ที่ทั้งเซิร์ฟเวอร์ใช้ร่วมกันดอกเดียว
  * มี 2 แบบ เลือกอัตโนมัติ:
  *   - ตั้ง DATABASE_URL ในไฟล์ .env → ต่อ PostgreSQL ตัวจริง (เช่น บนเซิร์ฟเวอร์เช่า)
- *   - ไม่ได้ตั้ง → ใช้ PGlite = PostgreSQL ฉบับย่อส่วนที่รันในโปรแกรมได้เลย เก็บไฟล์ไว้ที่ server/data/pgdata
+ *   - ไม่ได้ตั้ง → ใช้ PGlite = PostgreSQL ฉบับย่อส่วนที่รันในโปรแกรมได้เลย เก็บไฟล์ไว้ที่ server/data/pgdata-live
  *     (นักเรียนเปิดโปรเจกต์ได้ทันที ไม่ต้องติดตั้งฐานข้อมูลเอง) — ใช้คำสั่ง SQL เหมือนกันทุกอย่าง
  * ย้ายฐานข้อมูล (Docker บน Pi 5 → Supabase / Neon / AWS RDS) = แก้ .env อย่างเดียว ไม่ต้องแก้โค้ด:
  *   DATABASE_URL  ที่อยู่สำหรับงานปกติ (ผ่าน connection pooler ได้ เช่น Supabase :6543 / Neon -pooler)
@@ -25,13 +25,14 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { lockDataDir } from './db-lock.js';
 
 /* One PostgreSQL connection for the whole process.
    DATABASE_URL set   → a real PostgreSQL server through `pg`.
-   DATABASE_URL unset → PGlite: PostgreSQL compiled to WebAssembly, stored on disk in server/data/pgdata,
+   DATABASE_URL unset → PGlite: PostgreSQL compiled to WebAssembly, stored on disk in server/data/pgdata-live,
                         so the project runs with no database install. Same SQL either way. */
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const DATA_DIR = process.env.PGLITE_DIR || path.join(here, 'data', 'pgdata');
+export const DATA_DIR = process.env.PGLITE_DIR || path.join(here, 'data', 'pgdata-live');
 
 async function open() {
   // แบบที่ 1: PostgreSQL ตัวจริง — Pool = "กลุ่มสายโทรศัพท์" ต่อฐานข้อมูลไว้หลายเส้น (สูงสุด 10) ใช้สลับกันได้
@@ -72,16 +73,18 @@ async function open() {
       close: () => pool.end(),
     };
   }
-  // แบบที่ 2: PGlite — ฐานข้อมูลอยู่ในโฟลเดอร์ server/data/pgdata (ห้ามเปิดจาก 2 โปรแกรมพร้อมกัน)
+  // แบบที่ 2: PGlite — ฐานข้อมูลอยู่ในโฟลเดอร์ server/data/pgdata-live
+  //   [RULE] ห้ามเปิดจาก 2 โปรแกรมพร้อมกัน — โปรแกรมที่สองจะถูกปฏิเสธ (server/db-lock.js)
   const { PGlite } = await import('@electric-sql/pglite');
   await mkdir(DATA_DIR, { recursive: true });
-  const db = await PGlite.create(DATA_DIR);
+  const unlock = await lockDataDir(DATA_DIR);
+  const db = await PGlite.create(DATA_DIR).catch(e => { unlock(); throw e; });
   return {
     kind: 'pglite',
     query: (sql, params) => db.query(sql, params),
     exec: sql => db.exec(sql),
     transaction: fn => db.transaction(tx => fn({ query: (q, p) => tx.query(q, p), exec: q => tx.exec(q) })),
-    close: () => db.close(),
+    close: () => db.close().finally(unlock),
   };
 }
 

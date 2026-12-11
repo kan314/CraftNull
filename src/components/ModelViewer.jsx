@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { initViewer } from '../lib/viewer/scene.js';
 import { buildPlate } from '../lib/viewer/plate.js';
+import { placeCoin } from '../lib/viewer/coin.js';
 import { loadFont, TEXT_DEFAULT } from '../lib/viewer/text.js';
 import { frameCamera, layFlat as layFlatPart, rotate90 as rotatePart, seat as seatPart } from '../lib/viewer/placement.js';
 import ViewerToolbar from './viewer/ViewerToolbar.jsx';
@@ -31,15 +32,15 @@ import ViewerTextPanel from './viewer/ViewerTextPanel.jsx';
    scale แยกแกนตามแกนเครื่องพิมพ์ (x กว้าง / y ลึก / z สูง) ใส่ไว้ที่ "scaler" ระหว่างกลุ่มกับ mesh จึงยืดตามแกนฐานเสมอแม้หมุนชิ้นงานแล้ว
    selected = id ที่เลือกอยู่ / onSelect(id) / onMove(id, x, z) เมื่อปล่อยเมาส์หลังลาก
    onMeasure(id, {x,y,z}) = ขนาดที่ 100% ตามแนววางปัจจุบัน (หลังวางราบ/หมุน) / fitKey เปลี่ยน = จัดกล้องพอดีชิ้นงานใหม่
-   scaleOn / onScaleToggle = ปุ่ม Scale บนแถบเครื่องมือ (แผงอยู่ในหน้า /quote) */
-export default function ModelViewer({ parts = [], selected, onSelect, onMove, onTexts, onMeasure, fitKey = 0, scaleOn = false, onScaleToggle, palette = [], color, printer, fits, cyber, restoreTexts = null, restoreKey = null }) {
+   tool / setTool = แผงที่เปิดอยู่ ทีละแผง: 'scale' (แผงอยู่ในหน้า /quote) | 'text' | null / coinOn = เหรียญ 10 บาทเทียบขนาด */
+export default function ModelViewer({ parts = [], selected, onSelect, onMove, onTexts, onMeasure, fitKey = 0, tool = null, setTool, coinOn = false, setCoinOn, palette = [], color, printer, fits, cyber, restoreTexts = null, restoreKey = null }) {
   const hostRef = useRef(null);
   const t = useRef(null);
   const cb = useRef({});
   cb.current = { onSelect, onMove, onTexts, onMeasure };
   const [overhang, setOverhang] = useState(false);
   const [panMode, setPanMode] = useState(false);
-  const [textOn, setTextOn] = useState(false);        // แผง Add Text เปิดอยู่ = โหมดวางตัวอักษร
+  const textOn = tool === 'text';        // แผง Add Text เปิดอยู่ = โหมดวางตัวอักษร
   const [tOpts, setTOpts] = useState(TEXT_DEFAULT);   // ค่าในแผง (ใช้กับตัวอักษรที่จะวาง หรือที่เลือกอยู่)
   const [selText, setSelText] = useState(null);
   const [textTip, setTextTip] = useState('');
@@ -101,10 +102,9 @@ export default function ModelViewer({ parts = [], selected, onSelect, onMove, on
   }, [parts, restoreTexts, restoreKey]);
   // เพิ่มไฟล์ / สลับหน่วย / ปรับพอดีฐาน → จัดกล้องให้เห็นชิ้นงานพอดีตาอีกครั้ง
   useEffect(() => { if (fitKey && t.current?.parts.size) frame(); }, [fitKey]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const s = t.current; if (!s) return; s.shift = scaleOn || textOn ? 150 : 0; s.reshift(); }, [scaleOn, textOn]);
-  // แผง Scale กับแผงตัวอักษรเปิดทีละแผง
-  useEffect(() => { if (scaleOn) setTextOn(false); }, [scaleOn]);
-  useEffect(() => { if (textOn) onScaleToggle?.(false); }, [textOn]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const s = t.current; if (!s) return; s.shift = tool ? 150 : coinOn ? 70 : 0; s.reshift(); }, [tool, coinOn]);
+  // เหรียญเทียบขนาด: วางใหม่เมื่อชิ้นงานย้าย/ย่อขยาย หรือเปลี่ยนฐาน
+  useEffect(() => (coinOn && t.current?.printer ? placeCoin(t.current) : undefined), [coinOn, parts, printer]);
 
   useEffect(() => { if (t.current) t.current.selected = selected ?? null; }, [selected]);
   useEffect(() => { t.current?.meshMat.color.set(color || '#F4F4F1'); }, [color]);
@@ -160,11 +160,14 @@ export default function ModelViewer({ parts = [], selected, onSelect, onMove, on
   return (
     <>
       <div ref={hostRef} style={{ position: 'absolute', inset: 0 }} />
-      {parts.length > 0 && <ViewerToolbar layFlat={layFlat} rotate90={rotate90} overhang={overhang} setOverhang={setOverhang} textOn={textOn} setTextOn={setTextOn}
-        scaleOn={scaleOn} onScaleToggle={onScaleToggle} panMode={panMode} setPanMode={setPanMode} frame={frame} />}
+      {parts.length > 0 && <ViewerToolbar layFlat={layFlat} rotate90={rotate90} overhang={overhang} setOverhang={setOverhang} tool={tool} setTool={setTool} coinOn={coinOn} setCoinOn={setCoinOn}
+        panMode={panMode} setPanMode={setPanMode} frame={frame} />}
       {textOn && parts.length > 0 && <ViewerTextPanel selText={selText} setSelText={setSelText} tOpts={tOpts} setT={setT} textTip={textTip}
-        textColors={textColors} setTextOn={setTextOn} onRemove={id => t.current?.removeText(id)} />}
-      {overhang && <div className="v-legend"><i />พื้นที่ยื่นเกิน 45° ต้องใช้ซัพพอร์ต</div>}
+        textColors={textColors} setTextOn={() => setTool(null)} onRemove={id => t.current?.removeText(id)} />}
+      {(overhang || coinOn) && parts.length > 0 && <div className="v-legends">
+        {coinOn && <div className="v-legend"><i className="is-coin" />เหรียญ 10 บาท กว้าง 26 mm</div>}
+        {overhang && <div className="v-legend"><i />พื้นที่ยื่นเกิน 45° ต้องใช้ซัพพอร์ต</div>}
+      </div>}
     </>
   );
 }

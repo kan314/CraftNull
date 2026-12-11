@@ -132,6 +132,30 @@ class ServiceTest(unittest.TestCase):
         r = self.c.post("/v1/qc", json={"shop_id": "PRO-BKK04", "order_id": "ORD-1", "images": [IMG]}, headers=self.h)
         self.assertEqual(r.status_code, 502)
 
+    def test_design_brief(self):
+        fake = self.use({"primary-m": {"summary": " งานสแกนอะไหล่ แนะนำ PETG ", "materials": ["PETG", "ASA", "", "PLA", "ABS"], "complexity": "hard"}})
+        body = {"shop_id": "PLATFORM", "category": "3D_SCANNING", "prompt": "ฝาครอบเครื่องซักผ้า", "images": [{"mime": IMG["mime"], "data_b64": IMG["data_b64"]}]}
+        r = self.c.post("/v1/design-brief", json=body, headers=self.h)
+        self.assertEqual(r.json(), {"summary": "งานสแกนอะไหล่ แนะนำ PETG", "materials": ["PETG", "ASA", "PLA"], "complexity": "HARD", "model": "primary-m"})
+        self.assertEqual(len(fake.calls[0]["body"]["messages"][1]["content"]), 2)
+        self.assertEqual(self.c.post("/v1/design-brief", json=body).status_code, 401)
+        self.assertEqual(self.c.post("/v1/design-brief", json={**body, "guest_contact": "x"}, headers=self.h).status_code, 422)
+
+    def test_design_brief_auto_category(self):
+        body = {"shop_id": "PLATFORM", "category": "AUTO", "prompt": "ฝาครอบแตก"}
+        fake = self.use({"primary-m": {"summary": "งานอะไหล่", "category": "cad_parts"}})
+        self.assertEqual(self.c.post("/v1/design-brief", json=body, headers=self.h).json()["category"], "CAD_PARTS")
+        self.assertIn("3D_SCANNING", fake.calls[0]["body"]["messages"][0]["content"])
+        self.use({"primary-m": {"summary": "งานอะไหล่", "category": "HACK"}})
+        self.assertNotIn("category", self.c.post("/v1/design-brief", json=body, headers=self.h).json())
+
+    def test_design_brief_no_text_model_for_images(self):
+        fake = self.use({"fallback-m": {"summary": "ok"}})
+        body = {"shop_id": "PLATFORM", "category": "CAD_PARTS", "prompt": "บานพับ"}
+        self.assertEqual(self.c.post("/v1/design-brief", json=body, headers=self.h).status_code, 200)
+        r = self.c.post("/v1/design-brief", json={**body, "images": [{"mime": IMG["mime"], "data_b64": IMG["data_b64"]}]}, headers=self.h)
+        self.assertEqual((r.status_code, [c["model"] for c in fake.calls]), (502, ["primary-m", "fallback-m", "primary-m"]))
+
     def test_body_limit(self):
         os.environ["AI_MAX_BODY_BYTES"] = "1000"
         try:

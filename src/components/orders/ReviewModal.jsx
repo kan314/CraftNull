@@ -61,7 +61,7 @@ export function ReviewModal({ o, shop, open, onClose, onDone }) {
         <label className="rv-field" htmlFor={`${hid}-c`}>ความเห็นเพิ่มเติม (ไม่บังคับ)</label>
         <textarea id={`${hid}-c`} className="input" rows={3} maxLength={1000} value={comment} onChange={e => setComment(e.target.value)} placeholder="เล่าให้ลูกค้าคนอื่นฟัง เช่น งานเนียน ขนาดพอดี แพ็กมาดี" />
         <div className="rv-photos">
-          {files.map((f, i) => <span key={i} className="rv-ph"><img src={URL.createObjectURL(f)} alt="" /><button type="button" aria-label="เอารูปนี้ออก" onClick={() => setFiles(l => l.filter((_, j) => j !== i))}>×</button></span>)}
+          {files.map((f, i) => <span key={i} className="rv-ph"><img loading="lazy" decoding="async" src={URL.createObjectURL(f)} alt="" /><button type="button" aria-label="เอารูปนี้ออก" onClick={() => setFiles(l => l.filter((_, j) => j !== i))}>×</button></span>)}
           {files.length < 3 && <label className="rv-add">+ รูปชิ้นงาน<input type="file" accept={PHOTO_TYPES.join(',')} multiple onChange={e => { pick(e.target.files); e.target.value = ''; }} /></label>}
         </div>
         {err && <p className="rv-err" role="alert">{err}</p>}

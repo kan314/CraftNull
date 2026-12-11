@@ -24,6 +24,7 @@
 import { useSyncExternalStore } from 'react';
 import { clearGuestStorage, readGuest, writeGuest } from './cart-storage.js';
 import { isSaved, sameLine } from './cart-format.js';
+import { trackInterest } from './personal.js';   // ใส่ตะกร้า → ฟีด /explore เรียนรู้ความสนใจ
 
 export { badgeCount, cartCount, checkoutPayload, isSaved, lineSummary, printSummary } from './cart-format.js';
 
@@ -159,6 +160,7 @@ export const printByKey = key => state.prints.find(p => p.key === key) || null;
 export function putPrint(line) {
   const key = line.key || 'pr-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const item = { ...line, key, updated_at: new Date().toISOString() };
+  if (!line.key) trackInterest('work', line.source?.portfolio_id, 'cart');
   delete item.incomplete;   // บันทึกใหม่ครบแล้ว ไม่ต้องติดป้าย "ข้อมูลไม่ครบ"
   set({ prints: state.prints.some(p => p.key === key) ? state.prints.map(p => (p.key === key ? item : p)) : [item, ...state.prints] });
   return key;
@@ -170,6 +172,7 @@ export const removePrint = key => set({ prints: state.prints.filter(p => p.key !
 export function addToCart(line) {
   const item = { ...line, key: line.key || `${line.product_id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}` };
   const hit = state.cart.find(i => sameLine(i, item));
+  trackInterest('product', item.product_id, 'cart');
   // [RULE] จำนวนต่อบรรทัด 1–500 ชิ้น (เพดานเดียวกับเซิร์ฟเวอร์)
   set({ cart: hit ? state.cart.map(i => (i === hit ? { ...i, qty: Math.min(500, i.qty + item.qty) } : i)) : [...state.cart, item] });
   return hit ? hit.key : item.key;

@@ -8,6 +8,7 @@
  * Masonry = เรียงการ์ดหลายใบเป็นคอลัมน์ ใช้ในหน้าร้าน
  */
 
+import { CollabPill } from './CollabBits.jsx';
 import { Link } from 'react-router-dom';
 import { locationText, provinceText, shopOf } from '../data/catalog.js';
 import ArtSVG from './ArtSVG.jsx';
@@ -24,6 +25,7 @@ export function Tile({ item, onOpen }) {
         <span className="tile-title">{item.title}</span>
       </button>
       {c && <div className="tile-client">ลูกค้า <b>{c.name}</b> · {c.type}</div>}
+      {item.collab && <div className="tile-collab-row"><CollabPill item={item} /></div>}   {/* ผลงานที่ลูกค้าอนุญาตให้โชว์ (server/collab.js) */}
       <div className="tile-meta">
         <Link className="tile-shop" to={`/shop/${shop.shop_code}`} title={`ดูโปรไฟล์ร้าน ${shop.shop_name}`}>
           <ShopLogo shop={shop} size={20} /><span>{shop.shop_name}</span>

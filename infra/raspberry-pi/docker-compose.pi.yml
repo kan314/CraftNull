@@ -29,9 +29,13 @@ services:
       # Pi ไม่มีดิสก์เก็บไฟล์งาน — ส่งทุกไฟล์ไปบริการไฟล์บน PC (เปลี่ยนเป็น s3 ใน .env.pi เมื่อย้ายไป R2)
       STORAGE_DRIVER: ${STORAGE_DRIVER:-remote}
       BACKUP_DIR: /srv/craftnull/backups
+      # รูปโปรไฟล์/ผลงานร้าน (server/media.js) — ต้องอยู่นอกคอนเทนเนอร์ ไม่งั้นหายตอนอัปเดต image
+      STORAGE_ROOT_DIR: /srv/craftnull/media
     volumes:
       # ไฟล์สำรองฐานข้อมูล (ปุ่ม Backup Now + scripts/pi-pull-backup.sh ใช้ที่เดียวกัน) — chown 1000:1000
       - /srv/craftnull/backups:/srv/craftnull/backups
+      # รูปร้าน (STORAGE_ROOT_DIR) — chown 1000:1000 เหมือนโฟลเดอร์ backups
+      - /srv/craftnull/media:/srv/craftnull/media
     # web ต้องมองเห็น IP Tailscale ของ PC: คอนเทนเนอร์ออกเน็ตผ่านเครื่อง Pi ซึ่งมี tailscale0 อยู่แล้ว
     networks: [frontend]
     mem_limit: 3g

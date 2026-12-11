@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import ModelViewer from '../ModelViewer.jsx';
 import ScalePanel from '../ScalePanel.jsx';
+import BriefLink from '../designer/BriefLink.jsx';
 import { CubeIcon } from '../Icons.jsx';
 import { ACCEPT_ATTR } from '../../lib/files.js';
 import { UNITS } from '../../lib/geometry.js';
@@ -27,10 +28,11 @@ const FileInput = ({ label, onFiles }) => (
  * @param {object|null} props.selPart ชิ้นที่เลือกอยู่
  * @param {object} props.shop ร้านที่เลือก (ขนาดฐาน printer)
  * @param {object|null} props.model งานรวม 1 ฐาน
+ * @param {object} props.view { tool: null|'scale'|'text', setTool, coinOn, setCoinOn } ใช้ร่วมกับ AdvancedOptions
  * @param {object|null} props.alert ข้อความเตือนที่จะแสดง
  */
-export default function ModelStage({ plate, selPart, shop, model, alert, fits, palette, colorHex, cyber, restore, onTexts, scaleOn, setScaleOn }) {
-  const { parts, slicing, fitKey, setSel, patchPart, measured, setUnit, scalePart, fitToPlate, loadFiles } = plate;
+export default function ModelStage({ plate, selPart, shop, model, alert, fits, palette, colorHex, cyber, restore, onTexts, view }) {
+  const { parts, slicing, fitKey, setSel, patchPart, measured, setUnit, scalePart, fitToPlate, loadFiles, removePart } = plate;
   const [dragOver, setDragOver] = useState(false);
   const drag = on => e => { e.preventDefault(); setDragOver(on); };
   // แถบเตือนหน่วยผิดของชิ้นที่เลือก (ปิดแล้วไม่แสดงอีก)
@@ -39,17 +41,21 @@ export default function ModelStage({ plate, selPart, shop, model, alert, fits, p
     <section className={`viewer${dragOver ? ' drag-over' : ''}`} aria-label="พรีวิวโมเดล 3 มิติ"
       onDragEnter={drag(true)} onDragOver={drag(true)} onDragLeave={drag(false)}
       onDrop={e => { e.preventDefault(); setDragOver(false); if (e.dataTransfer.files.length) loadFiles(e.dataTransfer.files); }}>
-      <ModelViewer parts={parts} selected={selPart?.id} onSelect={setSel} onMove={(id, x, z) => patchPart(id, { x, z })} onTexts={onTexts} onMeasure={measured} fitKey={fitKey} scaleOn={scaleOn} onScaleToggle={setScaleOn} palette={palette} color={colorHex} printer={shop.printer} fits={fits} cyber={cyber} restoreTexts={restore?.texts} restoreKey={restore?.key} />
+      <ModelViewer parts={parts} selected={selPart?.id} onSelect={setSel} onMove={(id, x, z) => patchPart(id, { x, z })} onTexts={onTexts} onMeasure={measured} fitKey={fitKey} tool={view.tool} setTool={view.setTool} coinOn={view.coinOn} setCoinOn={view.setCoinOn} palette={palette} color={colorHex} printer={shop.printer} fits={fits} cyber={cyber} restoreTexts={restore?.texts} restoreKey={restore?.key} />
       {!parts.length && !slicing && (
-        <label className="v-empty">
-          <strong>ใส่ไฟล์</strong>
-          <span className="muted">.STL .3MF .OBJ .STEP ใส่ได้หลายไฟล์</span>
-          <FileInput label="ใส่ไฟล์โมเดล" onFiles={loadFiles} />
-        </label>
+        <div className="v-start">
+          <label className="v-empty">
+            <strong>ใส่ไฟล์</strong>
+            <span className="muted">.STL .3MF .OBJ .STEP ใส่ได้หลายไฟล์</span>
+            <FileInput label="ใส่ไฟล์โมเดล" onFiles={loadFiles} />
+          </label>
+          <BriefLink />
+        </div>
       )}
       <div className="wm" aria-hidden="true">{WATERMARK}</div>
       {parts.length > 0 && <div className="v-top">
-        <span className="chip" id="fileChip"><CubeIcon size={16} /><span>{selPart.name}</span></span>
+        <span className="chip" id="fileChip"><CubeIcon size={16} /><span title={selPart.name}>{selPart.name}</span>
+          <button type="button" className="v-chip-x" aria-label={`เอา ${selPart.name} ออกจากฐาน`} onClick={() => removePart(selPart.id)}>×</button></span>
         <span className="chip"><span className="muted">ขนาด</span><span className="mono">{fmtDims(partDims(selPart))}</span></span>
         <span className="grow" />
         <label className="btn btn-secondary btn-sm">เพิ่มไฟล์
@@ -67,8 +73,8 @@ export default function ModelStage({ plate, selPart, shop, model, alert, fits, p
         </div>
         <button type="button" className="u-x" aria-label="ปิดแถบแจ้งเตือน" onClick={() => patchPart(warnPart.id, { unitWarn: { ...warnPart.unitWarn, closed: true } })}>×</button>
       </div>}
-      {scaleOn && selPart && <ScalePanel part={selPart} dims={partDims(selPart)} printer={shop.printer}
-        onScale={sc => scalePart(selPart.id, sc)} onFit={() => fitToPlate(selPart.id)} onClose={() => setScaleOn(false)} />}
+      {view.tool === 'scale' && selPart && <ScalePanel part={selPart} dims={partDims(selPart)} printer={shop.printer}
+        onScale={sc => scalePart(selPart.id, sc)} onFit={() => fitToPlate(selPart.id)} onClose={() => view.setTool(null)} />}
       <div className={`v-alert${alert ? ' show' : ''}${alert?.info ? ' info' : ''}`} role="alert">{alert?.text}</div>
       {parts.length > 0 && <div className="v-bottom">
         <span className="chip"><span className="muted">ปริมาตร</span><span className="mono">{model ? `${(model.volume / 1000).toFixed(1)} cm³` : '–'}</span></span>

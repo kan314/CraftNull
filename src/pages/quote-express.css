@@ -1,0 +1,99 @@
+/* =============================================================================
+   quote-express.css — หน้า /quote แบบสั่งใน 3 คลิก (โหลดหลัง quote.css)
+   การ์ดหลัก 2 ใบ / แถบร้าน 1 บรรทัด / ปุ่มพับ "ปรับแต่งเพิ่มเติม" / แถบสั่งซื้อด้านล่าง
+   ============================================================================= */
+.pg-quote .panel { background: var(--paper, #F8FAFC); }
+.pg-quote .panel-in { gap: 14px; padding-bottom: 9rem; align-content: start; }
+.pg-quote .ex-card { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pg-quote .ex-card > * { min-width: 0; }
+.pg-quote .ex-card > header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pg-quote .ex-card > header h2 { font-family: var(--f-body); font-size: 16px; font-weight: 600; }
+.pg-quote .ex-card .opt h2 { margin-bottom: 8px; font-size: 14px; }
+.pg-quote .ex-link { padding: 4px 0; border: 0; background: none; color: var(--blue); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.pg-quote .ex-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pg-quote .ex-custom { font-size: 12.5px; color: var(--text-2); }
+.pg-quote :is(.ex-link, .ex-adv-btn, .ex-presets button, .ex-color button, .v-chip-x):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* การ์ด A */
+.pg-quote .mgrid.is-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pg-quote .m-other { display: grid; gap: 10px; padding-top: 12px; margin-top: 8px; border-top: 1px solid var(--line); }
+.pg-quote .m-other :is(.tech-tabs, .cnc-tab, .mguide) { margin: 0; }
+.pg-quote .m-more { margin-top: 8px; padding: 4px 0; width: auto; border: 0; background: none; color: var(--blue); font-weight: 500; }
+.pg-quote .ex-color { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.pg-quote .ex-color .color-name { margin: 0; }
+.pg-quote .ex-color .colors button { width: 30px; height: 30px; }
+
+/* การ์ด B */
+.pg-quote .ex-presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pg-quote .ex-presets button { display: grid; gap: 2px; align-content: start; padding: 10px 11px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pg-quote .ex-presets button:hover { border-color: var(--blue); }
+.pg-quote .ex-presets button[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue); }
+.pg-quote .ex-presets b { font-size: 14px; font-weight: 600; line-height: 1.45; text-wrap: balance; }
+.pg-quote .ex-presets small { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+.pg-quote .ex-presets .mono { font-size: 11.5px; }
+.pg-quote .ex-qty { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 14px; }
+.pg-quote .ex-qty small { display: block; font-size: 12.5px; color: var(--text-2); }
+.pg-quote .ex-qty .qty button { width: 40px; height: 40px; }
+
+/* แถบร้าน 1 บรรทัด */
+.pg-quote .shop-bar { margin: 0; padding: 9px 14px; border-radius: 12px; }
+.pg-quote .shop-bar:not(.src-bar):not(.is-empty):not(.is-why) { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
+.pg-quote .shop-bar .sb-name { overflow: hidden; text-overflow: ellipsis; }
+.pg-quote .shop-bar .sb-when { color: var(--text-2); flex: none; }
+
+/* ปุ่มพับ */
+.pg-quote .ex-adv { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pg-quote .ex-adv-btn { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 13px 16px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-size: 15px; font-weight: 500; text-align: left; cursor: pointer; }
+.pg-quote .ex-adv-btn small { font-size: 13px; font-weight: 400; color: var(--text-2); }
+.pg-quote .ex-adv-in { display: grid; gap: 22px; padding: 16px; border-top: 1px solid var(--line); }
+.pg-quote .ex-adv-in > * { min-width: 0; }
+.pg-quote .ex-adv .adv-in { display: grid; gap: 16px; font-size: 14px; }
+.pg-quote .ex-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pg-quote .ex-tools [aria-pressed="true"] { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+
+/* แถบสั่งซื้อ */
+.pg-quote .ex-bar { padding: 12px 16px; }
+.pg-quote .ex-pay { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.pg-quote .ex-total { min-width: 0; line-height: 1.35; }
+.pg-quote .ex-total > b { font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+.pg-quote .ex-total > span:last-child { display: block; font-size: 13px; color: var(--text-2); }
+.pg-quote .ex-total em { font-style: normal; color: #15803D; }
+.pg-quote .ex-buy { display: flex; gap: 8px; flex: none; }
+.pg-quote .ex-buy .btn { min-height: 46px; white-space: nowrap; }
+.pg-quote .ex-detail { margin-top: 4px; font-size: 13px; }
+.pg-quote .ex-pop { position: absolute; left: 12px; right: 12px; bottom: calc(100% + 8px); max-height: min(62vh, 560px); overflow-y: auto; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); box-shadow: 0 12px 40px rgba(15,23,42,.16); }
+.pg-quote .ex-pop[hidden] { display: none; }
+.pg-quote .ex-pop .breakdown { margin-top: 12px; }
+.pg-quote .ex-pop .escrow-note { display: flex; }
+.pg-quote .ex-none { margin: 12px 0; font-size: 14px; }
+
+/* จอ 3 มิติ */
+.pg-quote .v-tools .c-ico { display: grid; place-items: center; width: 20px; height: 20px; border: 1.6px solid currentColor; border-radius: 50%; font: 700 9px/1 var(--f-mono); }
+.pg-quote .v-tools .v-more { position: relative; }
+.pg-quote .v-tools .v-more svg { stroke-width: 2.4; }
+.pg-quote .v-tools .v-more.has-on::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
+.pg-quote .v-legends { position: absolute; right: 16px; bottom: 64px; z-index: 2; display: grid; gap: 6px; justify-items: end; }
+.pg-quote .v-legends .v-legend { position: static; }
+.pg-quote .v-legend i.is-coin { border-radius: 50%; background: #C79A3B; }
+.pg-quote .v-chip-x { margin: -4px -6px -4px 0; width: 26px; height: 26px; border: 0; border-radius: 6px; background: none; color: var(--text-2); font-size: 18px; line-height: 1; cursor: pointer; }
+.pg-quote .v-chip-x:hover { color: var(--err-ink); background: var(--mist); }
+.pg-quote #fileChip > span { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-width: 960px) {
+  .pg-quote .panel-in { padding-bottom: 9rem; }
+  .pg-quote #fileChip { display: inline-flex; }
+  .pg-quote #fileChip > span { max-width: 110px; }
+  .pg-quote .v-legends { right: 10px; bottom: 56px; }
+}
+@media (max-width: 520px) {
+  .pg-quote .ex-presets { grid-template-columns: 1fr; }
+  .pg-quote .ex-pay { display: grid; justify-content: stretch; gap: 8px; }
+  .pg-quote .ex-total { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 10px; }
+  .pg-quote .ex-buy { display: grid; grid-template-columns: 1fr 1.3fr; }
+  .pg-quote .shop-bar:not(.src-bar):not(.is-empty):not(.is-why) { flex-wrap: wrap; }
+}
+html[data-theme="cyber"] .pg-quote :is(.ex-card, .ex-adv, .ex-adv-btn, .ex-pop, .ex-presets button) { border-radius: 0; }
+html[data-theme="cyber"] .pg-quote .ex-total em { color: var(--ok); }
+/* การ์ดแนะนำในลิ้นชักเลือกร้าน: ใช้กรอบของการ์ดเอง */
+.pg-quote .sd-list li.sd-cards { padding: 0; border: 0; }
+.pg-quote .sd-list .of-score li { display: grid; padding: 0; border: 0; border-radius: 0; gap: 6px; }

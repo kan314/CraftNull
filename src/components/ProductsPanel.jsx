@@ -72,7 +72,7 @@ function ProductForm({ works, initial, onDone, onCancel }) {
           <div className="pp-works" role="radiogroup" aria-label="ผลงานที่ใช้เป็นรูปสินค้า">
             {works.map(w => (
               <button key={w.showcase_id} type="button" role="radio" aria-checked={f.portfolio_item_id === w.showcase_id} className={f.portfolio_item_id === w.showcase_id ? 'is-on' : ''} onClick={() => pickWork(w)} title={w.title}>
-                {w.image_url ? <img src={w.image_url} alt="" /> : <span className="pp-sw" style={{ background: w.color }} />}<span>{w.title}</span>
+                {w.image_url ? <img loading="lazy" decoding="async" src={w.image_url} alt="" /> : <span className="pp-sw" style={{ background: w.color }} />}<span>{w.title}</span>
               </button>
             ))}
             <button type="button" role="radio" aria-checked={f.portfolio_item_id === null} className={`pp-none${f.portfolio_item_id === null ? ' is-on' : ''}`} onClick={() => { pickWork(null); setCz({ enabled: true }); }}>
@@ -85,7 +85,7 @@ function ProductForm({ works, initial, onDone, onCancel }) {
             <span className="muted" style={{ fontSize: 13.5 }}>รูปมุมอื่นในแกลเลอรี (ไม่บังคับ):</span>
             {works.filter(w => w.showcase_id !== main.showcase_id && w.image_url).map(w => (
               <label key={w.showcase_id} className="pp-chip"><input type="checkbox" checked={f.gallery_item_ids.includes(w.showcase_id)}
-                onChange={e => set({ gallery_item_ids: e.target.checked ? [...f.gallery_item_ids, w.showcase_id] : f.gallery_item_ids.filter(i => i !== w.showcase_id) })} /><img src={w.image_url} alt="" />{w.title}</label>
+                onChange={e => set({ gallery_item_ids: e.target.checked ? [...f.gallery_item_ids, w.showcase_id] : f.gallery_item_ids.filter(i => i !== w.showcase_id) })} /><img loading="lazy" decoding="async" src={w.image_url} alt="" />{w.title}</label>
             ))}
           </div>
         )}
@@ -196,7 +196,7 @@ export default function ProductsPanel({ shopCode }) {
           <ul className="pp-list">
             {list.map(p => (
               <li key={p.id}>
-                <div className="pp-img">{p.images[0] ? <img src={p.images[0]} alt="" /> : <CustomizerThumb cfg={p.customizer} />}</div>
+                <div className="pp-img">{p.images[0] ? <img loading="lazy" decoding="async" src={p.images[0]} alt="" /> : <CustomizerThumb cfg={p.customizer} />}</div>
                 <div className="pp-meta">
                   <strong>{p.title}</strong>
                   <span className="mono">{priceText(p)}</span>

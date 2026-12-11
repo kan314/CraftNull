@@ -2,29 +2,33 @@
  * @file src/components/Chrome.jsx
  * @description "กรอบ" ของทุกหน้า
  * @access Public
- * @dependencies src/lib/auth.jsx, src/lib/theme.jsx, src/components/Icons.jsx, src/components/SocialIcon.jsx, src/components/CartDrawer.jsx,
+ * @dependencies src/lib/legal-config.js, src/lib/auth.jsx, src/lib/theme.jsx, src/components/Icons.jsx, src/components/SocialIcon.jsx, src/components/CartDrawer.jsx,
  *               src/lib/cart.js, src/data/contact.js
  *
- *   Nav       เมนูบน: โลโก้ เมนูหลัก 4 อัน ปุ่มตะกร้า (CartDrawer.jsx) และปุ่มเข้าสู่ระบบ / เมนูบัญชี (UserMenu)
+ *   Nav       เมนูบน: โลโก้ เมนูหลัก (LINKS) ปุ่มตะกร้า (CartDrawer.jsx) และปุ่มเข้าสู่ระบบ / เมนูบัญชี (UserMenu)
  *   UserMenu  เมนูเมื่อกดชื่อผู้ใช้: ตั้งค่าโปรไฟล์ / คำสั่งซื้อของฉัน / หลังบ้านร้าน (หรือเปิดร้าน) / ออกจากระบบ
  *   Footer    ส่วนท้ายเว็บ: ช่องทางติดต่อ ลิงก์นโยบาย
  *   Modal     กล่องป๊อปอัปมาตรฐาน (ใช้แท็ก <dialog> ของเบราว์เซอร์ กด Esc ปิดได้)
  *   Logo, ThemeToggle  โลโก้ และปุ่มสลับธีม
  */
 
+import { LEGAL_DOCS, legalHref } from '../lib/legal-config.js';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { initials, useAuth } from '../lib/auth.jsx';
 import { useTheme } from '../lib/theme.jsx';
-import { BurgerIcon, LogoMark, ThemeIcon } from './Icons.jsx';
+import { BurgerIcon, ThemeIcon } from './Icons.jsx';
+import CraftNullLogo from './CraftNullLogo.jsx';
 import { SafeImg } from './ShopBits.jsx';
 import SocialIcon from './SocialIcon.jsx';
 import { CartButton } from './CartDrawer.jsx';
 import { badgeCount, openCartSmart, useCart } from '../lib/cart.js';
+import { openOnboarding } from '../lib/personal.js';   // เมนู "ความสนใจและที่อยู่จัดส่ง"
 import { CHANNELS, HOURS } from '../data/contact.js';
+import { ENABLE_DESIGNER_BETA } from '../lib/feature-flags.js';
 
-export function Logo({ className = 'logo' }) {
-  return <Link className={className} to="/" aria-label="CraftNull หน้าแรก"><LogoMark /><span>Craft<span className="null">Null</span></span></Link>;
+export function Logo({ className = 'logo', theme }) {
+  return <Link className={className} to="/" aria-label="CraftNull หน้าแรก"><CraftNullLogo theme={theme} /></Link>;
 }
 
 export function ThemeToggle() {
@@ -37,7 +41,8 @@ export function ThemeToggle() {
   );
 }
 
-const LINKS = [['/explore', 'สำรวจผลงาน'], ['/quote', 'ประเมินราคา'], ['/sell', 'สำหรับร้านพิมพ์'], ['/orders', 'คำสั่งซื้อ']];
+// [RULE] เมนูหลักมีแต่เรื่องของลูกค้า — เครือข่ายพันธมิตร (/alliance) เข้าจากหน้าสำหรับร้านพิมพ์และหลังบ้านร้าน
+const LINKS = [['/explore', 'สำรวจผลงาน'], ['/quote', 'ประเมินราคา'], ...(ENABLE_DESIGNER_BETA ? [['/designers', 'ดีไซเนอร์', 'BETA']] : []), ['/sell', 'สำหรับร้านพิมพ์'], ['/orders', 'คำสั่งซื้อ']];
 
 /* signed-in chip in the nav: avatar + first name, opens a small account menu */
 function UserMenu({ user }) {
@@ -68,6 +73,7 @@ function UserMenu({ user }) {
         <div className="user-pop" role="menu">
           <div className="user-head"><strong>{user.name}</strong><span>{user.contact}</span></div>
           <Link role="menuitem" to="/profile">ตั้งค่าโปรไฟล์</Link>
+          <button role="menuitem" type="button" onClick={() => { setOpen(false); openOnboarding(); }}>ความสนใจและที่อยู่จัดส่ง</button>
           <Link role="menuitem" to="/orders">คำสั่งซื้อของฉัน</Link>
           <button role="menuitem" type="button" className="user-sub" onClick={() => { setOpen(false); openCartSmart(cart); }}>
             <span>ตะกร้า &amp; รายการที่บันทึกไว้</span>{n > 0 && <span className="user-count mono">{n > 99 ? '99+' : n}</span>}
@@ -108,9 +114,9 @@ export function Nav() {
       <div className="wrap nav-in">
         <Logo />
         <nav className={`nav-links${open ? ' open' : ''}`} aria-label="เมนูหลัก">
-          {LINKS.map(([to, label]) => to.includes('#')
+          {LINKS.map(([to, label, tag]) => to.includes('#')
             ? <Link key={to} to={to}>{label}</Link>
-            : <NavLink key={to} to={to}>{label}</NavLink>)}
+            : <NavLink key={to} to={to}>{label}{tag && <i className="beta-pill">{tag}</i>}</NavLink>)}
         </nav>
         <div className="nav-cta">
           <CartButton />
@@ -143,7 +149,7 @@ export function Footer() {
           </div>
           <div><h4>ลูกค้า</h4><ul><li><Link to="/quote">ประเมินราคา</Link></li><li><Link to="/explore">คลังผลงาน</Link></li><li><Link to="/orders">ติดตามคำสั่งซื้อ</Link></li></ul></div>
           <div><h4>ร้านรับพิมพ์</h4><ul><li><Link to="/sell">เปิดร้านกับเรา</Link></li><li><Link to="/sell#plans">แพ็กเกจและราคา</Link></li><li><Link to="/dashboard">หลังบ้านร้านค้า</Link></li></ul></div>
-          <div><h4>ช่วยเหลือ</h4><ul><li><Link to="/#escrow">ระบบพักเงินกลาง</Link></li><li><a href="#">นโยบาย PDPA</a></li><li><a href="#">เงื่อนไขการใช้บริการ</a></li></ul></div>
+          <div><h4>ช่วยเหลือ / กฎหมาย</h4><ul>{LEGAL_DOCS.map(d => <li key={d.slug}><Link to={legalHref(d.slug)}>{d.label}</Link></li>)}</ul></div>
           <div><h4>ติดตามเรา</h4><ul className="footer-social">{social.map(c => (
             <li key={c.id}><a href={c.href} target="_blank" rel="noopener noreferrer" style={{ '--c': c.color }}><SocialIcon id={c.id} mono size={18} />{c.name.replace(' Official', '')}</a></li>
           ))}</ul></div>

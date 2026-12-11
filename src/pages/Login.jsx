@@ -5,7 +5,7 @@
  * @dependencies src/components/Icons.jsx, src/lib/api.js, src/lib/auth.jsx, src/lib/toast.jsx
  *               API: /api/auth/providers, /api/auth, /api/auth/demo, /api/auth/register, /api/auth/login
  *
- *   1. Google / Facebook  → พาไปหน้าของเขา แล้วเซิร์ฟเวอร์รับกลับมา (server/auth.js)
+ *   1. Google / LINE  → พาไปหน้าของเขา แล้วเซิร์ฟเวอร์รับกลับมา (server/auth.js)
  *   2. อีเมลหรือเบอร์ + รหัสผ่าน → POST /api/auth/login หรือ /register (server/accounts.js)
  *   3. บัญชีตัวอย่าง "ลูกค้า" หรือ "ร้านพิมพ์" → POST /api/auth/demo (ใช้ทดลองระบบ)
  * ทุกทางจบเหมือนกัน: เซิร์ฟเวอร์ฝากคุกกี้บัตรผ่าน → login(user) → พากลับหน้าที่มาจาก (?next=)
@@ -19,15 +19,15 @@ import { useAuth } from '../lib/auth.jsx';
 import { useToast } from '../lib/toast.jsx';
 import './login.css';
 
-const PROVIDER = { google: 'Google', facebook: 'Facebook' };
-/* what went wrong on the way back from Google / Facebook (server/auth.js sends ?error=) */
+const PROVIDER = { google: 'Google', line: 'LINE' };
+/* what went wrong on the way back from Google / LINE (server/auth.js sends ?error=) */
 const ERRORS = {
   cancelled: 'ยกเลิกการเข้าสู่ระบบแล้ว ลองใหม่ได้เลย',
   state: 'ลิงก์เข้าสู่ระบบหมดอายุ กดปุ่มอีกครั้ง',
   google_failed: 'เชื่อมต่อ Google ไม่สำเร็จ ลองใหม่อีกครั้ง',
-  facebook_failed: 'เชื่อมต่อ Facebook ไม่สำเร็จ ลองใหม่อีกครั้ง',
+  line_failed: 'เชื่อมต่อ LINE ไม่สำเร็จ ลองใหม่อีกครั้ง',
   google_not_configured: 'ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วย Google (ผู้ดูแลระบบต้องใส่ GOOGLE_CLIENT_ID ในไฟล์ .env)',
-  facebook_not_configured: 'ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วย Facebook (ผู้ดูแลระบบต้องใส่ FACEBOOK_APP_ID ในไฟล์ .env)',
+  line_not_configured: 'ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วย LINE (ผู้ดูแลระบบต้องใส่ LINE_CHANNEL_ID ในไฟล์ .env)',
 };
 
 const GoogleMark = () => (
@@ -38,10 +38,11 @@ const GoogleMark = () => (
     <path fill="#EA4335" d="M12 4.77c1.76 0 3.34.61 4.59 1.8l3.44-3.44C17.95 1.19 15.23 0 12 0A12 12 0 0 0 1.28 6.62l4.01 3.1C6.23 6.88 8.88 4.77 12 4.77z" />
   </svg>
 );
-const FacebookMark = () => (
+const LineMark = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-    <circle cx="12" cy="12" r="12" fill="#1877F2" />
-    <path fill="#fff" d="M15.12 15.47 15.65 12h-3.32V9.75c0-.95.46-1.87 1.95-1.87h1.51V4.92s-1.37-.23-2.68-.23c-2.74 0-4.53 1.66-4.53 4.66V12H5.53v3.47h3.05V24a12.1 12.1 0 0 0 3.75 0v-8.53h2.79z" />
+    <rect width="24" height="24" rx="5.5" fill="#06C755" />
+    <path fill="#fff" d="M12 4.6c-4.5 0-8.1 2.9-8.1 6.5 0 3.2 2.9 5.9 6.8 6.4.3.1.6.2.7.4.1.2.1.5 0 .7l-.1.7c0 .2-.2.9.8.5s5.2-3.1 7.1-5.3c1-1.1 1.9-2.3 1.9-3.4 0-3.6-4.1-6.5-9.1-6.5z" />
+    <path fill="none" stroke="#06C755" strokeWidth="1.15" strokeLinecap="round" strokeLinejoin="round" d="M6.9 9.4v3.2h1.5M10 9.4v3.2M11.7 12.6V9.4l2 3.2V9.4M17 9.4h-1.6v3.2H17M15.4 11h1.4" />
   </svg>
 );
 const isContact = v => /^\S+@\S+\.\S+$/.test(v.trim()) || /^0\d{9}$/.test(v.replace(/\D/g, ''));
@@ -56,7 +57,7 @@ export default function Login() {
   const [form, setForm] = useState({ name: '', contact: '', pw: '' });
   const [errors, setErrors] = useState({});
   const refs = { name: useRef(null), contact: useRef(null), pw: useRef(null) };
-  const [ready, setReady] = useState(null);           // { google, facebook }: which have keys on the server
+  const [ready, setReady] = useState(null);           // { google, line }: which have keys on the server
   const [notice, setNotice] = useState(ERRORS[params.get('error')] || '');
   const [busy, setBusy] = useState(false);            // กันกดซ้ำระหว่างรอเซิร์ฟเวอร์
 
@@ -66,7 +67,7 @@ export default function Login() {
 
   const social = p => {
     if (ready && !ready[p]) { setNotice(ERRORS[`${p}_not_configured`]); return; }
-    location.assign(`/api/auth/${p}/start?next=${encodeURIComponent(next)}`);   // full page: Google / Facebook take over
+    location.assign(`/api/auth/${p}/start?next=${encodeURIComponent(next)}`);   // full page: Google / LINE take over
   };
 
   // ล็อกอินอยู่แล้ว (หรือเพิ่งล็อกอินสำเร็จ) → พาไปหน้าถัดไป
@@ -136,7 +137,7 @@ export default function Login() {
           <div className="lg-social">
             {Object.entries(PROVIDER).map(([p, label]) => (
               <button key={p} type="button" className={`lg-sso lg-${p}`} onClick={() => social(p)}>
-                {p === 'google' ? <GoogleMark /> : <FacebookMark />}
+                {p === 'google' ? <GoogleMark /> : <LineMark />}
                 <span>ดำเนินการต่อด้วย {label}</span>
               </button>
             ))}
@@ -155,7 +156,7 @@ export default function Login() {
             <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => demo('buyer')}>ลองเป็นลูกค้า</button>
             <button className="btn btn-secondary" type="button" disabled={busy} onClick={() => demo('seller')}>ลองเป็นร้านพิมพ์</button>
           </div>
-          <p className="lg-note"><ShieldIcon width="16" height="16" />เราไม่เห็นรหัสผ่าน Google หรือ Facebook ของคุณ ได้รับเพียงชื่อ อีเมล และรูปโปรไฟล์</p>
+          <p className="lg-note"><ShieldIcon width="16" height="16" />เราไม่เห็นรหัสผ่าน Google หรือ LINE ของคุณ ได้รับเพียงชื่อ รูปโปรไฟล์ และอีเมล (ถ้าคุณอนุญาต)</p>
         </section>
         <p className="lg-shop muted">เป็นร้านรับพิมพ์? เข้าสู่ระบบแล้ว <Link to="/dashboard">เปิดร้านในหลังบ้าน</Link> ได้ฟรี</p>
       </main>

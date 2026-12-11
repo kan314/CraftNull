@@ -1,0 +1,24 @@
+/* @file src/components/explore/for-you.css
+   @description แถบ/แถว "สำหรับคุณ" ใช้ร่วมกันใน /explore และหน้าแรก
+   @access Public · @dependencies PersonalBanner.jsx, ForYouRow.jsx */
+:is(.pg-explore, .pg-home) .fy-tip { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; padding: 8px 8px 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; font-size: 14px; }
+:is(.pg-explore, .pg-home) .fy-tip p { flex: 1; min-width: 0; margin: 0; color: var(--text); }
+:is(.pg-explore, .pg-home) .fy-edit { flex: none; border: 0; background: none; padding: 6px; font: inherit; font-weight: 500; color: var(--blue); cursor: pointer; }
+:is(.pg-explore, .pg-home) .fy-edit:hover { text-decoration: underline; }
+:is(.pg-explore, .pg-home) .fy-mini { display: block; margin: -8px 0 4px -6px; font-size: 14px; }
+:is(.pg-explore, .pg-home) .fy-x { flex: none; width: 32px; height: 32px; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--text-3); cursor: pointer; }
+:is(.pg-explore, .pg-home) .fy-x:hover { color: var(--text); }
+
+/* แถวในหน้าแรก: 4 ใบบนจอใหญ่, 2 ใบบนจอเล็ก */
+.fy-home { padding: 40px 0 32px; }
+.fy-home .fy-tip { margin-bottom: 0; }
+.fy-head { display: flex; align-items: end; gap: 12px; margin-bottom: 20px; }
+.fy-head > div { flex: 1; min-width: 0; }
+.pg-home .fy-head h2 { font-size: 24px; font-weight: 600; line-height: 1.35; }
+.fy-head p { margin-top: 4px; font-size: 14.5px; color: var(--text-2); }
+.fy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.fy-cell { position: relative; min-width: 0; }
+.fy-cell .tile { margin: 0; }
+.fy-price { position: absolute; top: 10px; left: 10px; z-index: 1; padding: 2px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--text); font-size: 13px; font-weight: 600; pointer-events: none; }
+@media (max-width: 900px) { .fy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .fy-cell .tile-meta .badge { display: none; } .fy-head { flex-wrap: wrap; } .fy-head > div { flex-basis: 100%; } .fy-head .fy-edit { margin-right: auto; padding-left: 0; } }

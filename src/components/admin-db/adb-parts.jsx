@@ -55,7 +55,7 @@ const OPT_LABEL = {
   free: 'ฟรี', starter: 'Starter', pro_studio: 'Pro Studio',
   hidden: 'ซ่อนที่อยู่', province_only: 'แสดงแค่จังหวัด', full_address: 'แสดงที่อยู่เต็ม',
   buyer: 'ผู้ซื้อ', seller: 'ร้านค้า', admin: 'แอดมิน', SUPER_ADMIN: 'ผู้ดูแลสูงสุด',
-  local: 'อีเมล/รหัสผ่าน', google: 'Google', facebook: 'Facebook', demo: 'บัญชีเดโม',
+  local: 'อีเมล/รหัสผ่าน', google: 'Google', line: 'LINE', facebook: 'Facebook (เลิกใช้แล้ว)', demo: 'บัญชีเดโม',
   awaiting_payment: 'รอชำระเงิน', escrow_held: 'ชำระแล้ว (พักเงิน)', printing_paid_50: 'กำลังพิมพ์ (จ่ายร้านงวดแรก)',
   shipped: 'จัดส่งแล้ว', completed_paid_100: 'สำเร็จ (จ่ายร้านครบ)', cancelled: 'ยกเลิก',
   courier: 'ส่งพัสดุ', dropoff: 'รับเองที่ร้าน',

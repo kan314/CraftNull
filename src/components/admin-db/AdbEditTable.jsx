@@ -2,13 +2,15 @@
  * @file src/components/admin-db/AdbEditTable.jsx
  * @description แท็บ "แก้ไขข้อมูล": ค้นหา / กรองตามคอลัมน์ / อัปเดตอัตโนมัติ และตารางแถวพร้อมปุ่มแก้ไข
  * @access Private (SUPER_ADMIN — หลังยืนยัน Sudo PIN แล้ว)
- * @dependencies src/components/admin-db/adb-parts.jsx
+ * @dependencies src/components/admin-db/adb-parts.jsx, src/components/admin-db/AdbRowActions.jsx
  *
  * [RULE] ตารางอ่านอย่างเดียว (admin_audit_logs) ไม่มีปุ่มแก้ไข / ออเดอร์ทดลองของผู้ดูแลแสดงป้าย "ทดลอง"
+ * [RULE] ปุ่ม "รหัสผ่าน" เฉพาะผู้ใช้ที่ล็อกอินด้วยรหัสผ่าน (provider = local) · ปุ่ม "ลบ" ปิดไว้ในแถวบัญชีระบบหลัก
  */
 import { isNum, show } from './adb-parts.jsx';
+import { RowButtons } from './AdbRowActions.jsx';
 
-export default function AdbEditTable({ current, q, setQ, col, setCol, val, setVal, setOffset, live, setLive, err, view, pageEnd, filterCols, setEditing }) {
+export default function AdbEditTable({ current, q, setQ, col, setCol, val, setVal, setOffset, live, setLive, err, view, pageEnd, filterCols, setEditing, meId, onPassword, onDelete }) {
   return (
     <section className="adb-main">
       <form className="adm-tools" role="search" onSubmit={e => e.preventDefault()}>
@@ -35,11 +37,11 @@ export default function AdbEditTable({ current, q, setQ, col, setCol, val, setVa
           </div>
           <div className="adb-grid-wrap">
             <table className="adb-grid">
-              <thead><tr>{!view.read_only && <th aria-label="แก้ไข" />}{view.columns.map(c => <th key={c.name} title={c.type}>{c.name}</th>)}</tr></thead>
+              <thead><tr>{!view.read_only && <th aria-label="จัดการแถว" />}{view.columns.map(c => <th key={c.name} title={c.type}>{c.name}</th>)}</tr></thead>
               <tbody>
                 {view.rows.map(r => (
                   <tr key={show(r[view.pk])} className={r.is_test_order === true ? 'is-test' : undefined}>
-                    {!view.read_only && <td><button type="button" className="btn btn-sm btn-secondary adm-edit-btn" onClick={() => setEditing(r)}>แก้ไข</button></td>}
+                    {!view.read_only && <td><RowButtons view={view} row={r} meId={meId} onEdit={setEditing} onPassword={onPassword} onDelete={onDelete} /></td>}
                     {view.columns.map(c => (
                       <td key={c.name} className={r[c.name] === null ? 'is-null' : isNum(c.type) ? 'is-num' : ''} title={show(r[c.name])}>
                         {c.name === 'is_test_order' && r[c.name] === true ? <span className="badge-test">ทดลอง</span> : show(r[c.name])}

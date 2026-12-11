@@ -14,6 +14,9 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY app ./app
+# เครื่องตรวจ QC ในเครื่อง — ใช้ได้เมื่อลง requirements-qc.txt เพิ่ม (image บน Pi ไม่ลง → /ai/qc/inspect ตอบ 503)
+COPY routers ./routers
+COPY qc_engine ./qc_engine
 
 # ไม่รันด้วย root
 RUN useradd --system --uid 10001 --no-create-home craftnull

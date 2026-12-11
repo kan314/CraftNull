@@ -66,7 +66,7 @@ export function ProductCard({ p, shop }) {
   return (
     <Link className="pcard" to={productUrl(p)}>
       <div className="pc-img">
-        {p.images[0] ? <img src={p.images[0]} alt="" loading="lazy" /> : custom ? <Customizer3DThumb cfg={p.customizer} /> : <span className="pc-noimg" />}
+        {p.images[0] ? <img decoding="async" src={p.images[0]} alt="" loading="lazy" /> : custom ? <Customizer3DThumb cfg={p.customizer} /> : <span className="pc-noimg" />}
         <div className="pc-badges">
           {custom && <span className="pc-badge is-custom">สลักชื่อ/ใส่ข้อความได้</span>}
           {p.in_stock && <span className="pc-badge is-ready">พร้อมส่ง</span>}

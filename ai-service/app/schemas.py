@@ -87,6 +87,28 @@ class QcRequest(Strict):
     images: List[QcImage] = Field(min_length=1, max_length=3)
 
 
+# ---------- สรุปบรีฟงานออกแบบ / สแกน 3 มิติ (server/design-match.js) ----------
+class BriefImage(Strict):
+    mime: Literal["image/jpeg", "image/png", "image/webp"]
+    data_b64: Annotated[str, StringConstraints(min_length=16, max_length=4 * 1024 * 1024)]
+
+
+class BriefRequest(Strict):
+    shop_id: ShopId  # "PLATFORM" = บรีฟยังไม่ผูกกับร้านไหน
+    category: Literal["AUTO", "3D_MODELING", "CAD_PARTS", "3D_SCANNING"]  # AUTO = ให้ AI เลือกประเภท
+    prompt: Annotated[str, StringConstraints(min_length=1, max_length=2400)]
+    dims: Annotated[str, StringConstraints(max_length=120)] = ""
+    images: List[BriefImage] = Field(default_factory=list, max_length=3)
+
+
+class BriefResponse(BaseModel):
+    summary: str
+    category: Optional[Literal["3D_MODELING", "CAD_PARTS", "3D_SCANNING"]] = None  # มีเฉพาะตอนส่ง AUTO มา
+    materials: List[str]
+    complexity: Literal["EASY", "MEDIUM", "HARD"]
+    model: str
+
+
 class QcResponse(BaseModel):
     status: Literal["PASSED", "FAILED"]
     confidence: int

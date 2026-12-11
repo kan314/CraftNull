@@ -31,17 +31,8 @@ body:has(.pg-quote) { background: var(--mist); }
 .pg-quote .panel-in { padding: 24px 28px; display: grid; gap: 26px; flex: 1; }
 .pg-quote .panel-in > * { min-width: 0; }   /* กันชื่อไฟล์ยาวดันแผงล้นจนเกิดแถบเลื่อนแนวนอน */
 .pg-quote .panel h1 { font-size: 24px; }
-.pg-quote .ai-btn { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: linear-gradient(90deg, var(--tint), var(--surface)); cursor: pointer; text-align: left; }
-.pg-quote .ai-btn:hover { border-color: var(--cyan); }
-.pg-quote .ai-btn .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--cyan); color: #fff; display: grid; place-items: center; flex: none; }
-.pg-quote .ai-btn small { display: block; color: var(--text-2); font-size: 13px; }
 .pg-quote .opt h2 { font-size: 15px; font-family: var(--f-body); font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; gap: 8px; }
 .pg-quote .opt h2 span { font-weight: 400; color: var(--text-2); font-size: 13.5px; }
-.pg-quote .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
-.pg-quote .seg button { min-height: 52px; border: 1px solid var(--line-2); background: var(--surface); border-radius: var(--r-btn); cursor: pointer; padding: 6px 10px; font-weight: 600; font-size: 15px; line-height: 1.3; }
-.pg-quote .seg button small { display: block; font-weight: 400; font-size: 12px; color: var(--text-2); font-family: var(--f-mono); }
-.pg-quote .seg button[aria-pressed="true"] { border: 2px solid var(--blue); padding: 5px 9px; background: var(--blue-soft); }
-.pg-quote .seg button:disabled { opacity: .4; cursor: not-allowed; }
 .pg-quote .colors { display: flex; gap: 10px; flex-wrap: wrap; }
 .pg-quote .colors button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(15,23,42,.2); cursor: pointer; position: relative; }
 .pg-quote .colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--blue); }
@@ -51,17 +42,11 @@ body:has(.pg-quote) { background: var(--mist); }
 .pg-quote .qty { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r-btn); overflow: hidden; }
 .pg-quote .qty button { width: 44px; height: 44px; border: 0; background: var(--surface); cursor: pointer; font-size: 18px; }
 .pg-quote .qty input { width: 56px; text-align: center; border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); font-family: var(--f-mono); }
-.pg-quote details.adv { border: 1px solid var(--line); border-radius: var(--r-card); }
-.pg-quote details.adv summary { padding: 12px 16px; cursor: pointer; font-weight: 500; font-size: 15px; }
-.pg-quote details.adv .adv-in { padding: 0 16px 16px; display: grid; gap: 14px; font-size: 14px; }
 .pg-quote .range-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
 .pg-quote .range-row input { grid-column: 1 / -1; accent-color: var(--blue); }
 .pg-quote .summary { position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 16px 28px 20px; box-shadow: 0 -8px 24px rgba(15,23,42,.05); }
 .pg-quote .sum-grid { display: flex; gap: 20px; font-size: 13.5px; color: var(--text-2); }
 .pg-quote .sum-grid b { display: block; font-family: var(--f-mono); color: var(--text); font-size: 15px; }
-.pg-quote .sum-price { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 10px 0 12px; }
-.pg-quote .sum-price .big { font-family: var(--f-mono); font-weight: 600; font-size: 34px; letter-spacing: -.02em; }
-.pg-quote .sum-price button { background: none; border: 0; color: var(--blue); cursor: pointer; font-size: 13.5px; padding: 0; text-decoration: underline; text-underline-offset: 3px; }
 .pg-quote .breakdown { font-family: var(--f-mono); font-size: 13px; background: var(--mist); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: none; }
 .pg-quote .breakdown.show { display: block; }
 .pg-quote .breakdown div { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
@@ -100,9 +85,6 @@ html[data-theme="cyber"] .pg-quote .ai header { color: var(--cyan); }
 .pg-quote .v-bottom { left: 10px; right: 10px; bottom: 10px; }
 .pg-quote .v-bottom .hint, .pg-quote #fitChip { display: none; }
 .pg-quote .summary { padding-top: 10px; padding-bottom: 12px; }
-.pg-quote .sum-price { margin: 4px 0 8px; }
-.pg-quote .sum-price .big { font-size: 26px; }
-.pg-quote .escrow-note { display: none; }
 }
 
 /* ---------- material cards ---------- */
@@ -155,7 +137,7 @@ html[data-theme="cyber"] .pg-quote .ai header { color: var(--cyan); }
 .pg-quote .offer header { display: flex; align-items: center; gap: 8px; padding: 9px 16px; font-size: 14px; font-weight: 700; }
 .pg-quote .offer header svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
 .pg-quote .offer.is-best header { background: #ECFDF5; color: #047857; }
-.pg-quote .offer.is-rec header { background: var(--blue); color: #fff; }
+.pg-quote .offer.is-rec header { background: var(--blue); color: var(--on-primary); }
 .pg-quote .offer.is-rec header svg { fill: currentColor; }
 .pg-quote .of-body { padding: 14px 16px 16px; }
 .pg-quote .of-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
@@ -173,8 +155,8 @@ html[data-theme="cyber"] .pg-quote .ai header { color: var(--cyan); }
 .pg-quote .of-pts { list-style: none; margin: 10px 0 14px; padding: 0; display: grid; gap: 4px; }
 .pg-quote .of-pts li { position: relative; padding-left: 22px; font-size: 13.5px; color: var(--text-2); }
 .pg-quote .of-pts li::before { content: ""; position: absolute; left: 3px; top: 6px; width: 9px; height: 5px; border-left: 2px solid #10B981; border-bottom: 2px solid #10B981; transform: rotate(-45deg); }
-.pg-quote .of-btn-best { color: #047857; border-color: #10B981; }
-.pg-quote .of-btn-best:hover { border-color: #047857; }
+.pg-quote .btn.of-btn-best { color: #047857; border-color: #10B981; }
+.pg-quote .btn.of-btn-best:hover { border-color: #047857; }
 .pg-quote .offer .btn[aria-pressed="true"] { pointer-events: none; }
 html[data-theme="cyber"] .pg-quote :is(.mcard, .offer) { border-radius: 0; }
 .pg-quote .summary { z-index: 5; }
@@ -199,7 +181,10 @@ html[data-theme="cyber"] .pg-quote .v-tools button.on, html[data-theme="cyber"] 
 }
 
 /* ---------- ยังไม่มีไฟล์: แสดงแค่ "ใส่ไฟล์" ---------- */
-.pg-quote .v-empty { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; display: grid; justify-items: center; gap: 6px; padding: 28px 44px; border: 1.5px dashed var(--line-2); border-radius: 16px; background: rgba(255,255,255,.92); cursor: pointer; text-align: center; }
+.pg-quote .v-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 3; display: grid; justify-items: center; gap: 4px; width: calc(100% - 32px); }
+/* ลิงก์บรีฟอยู่บนฐานพิมพ์สีเข้ม → ต้องมีพื้นรองให้อ่านออก */
+.pg-quote .v-start .brief-link { padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); text-align: center; }
+.pg-quote .v-empty { position: relative; display: grid; justify-items: center; gap: 6px; padding: 28px 44px; border: 1.5px dashed var(--line-2); border-radius: 16px; background: rgba(255,255,255,.92); cursor: pointer; text-align: center; }
 .pg-quote .v-empty strong { font-size: 24px; letter-spacing: -.02em; }
 .pg-quote .v-empty .muted { font-size: 13px; }
 .pg-quote .v-empty:hover, .pg-quote .v-empty:focus-within { border-color: var(--blue); }
@@ -233,8 +218,6 @@ html[data-theme="cyber"] .pg-quote .v-empty { background: rgba(10,12,16,.9); bor
 .pg-quote .shop-bar .sb-lbl { color: var(--text-3); }
 .pg-quote .shop-bar .sb-name { color: var(--text); font-weight: 500; }
 .pg-quote .shop-bar .sb-tier { color: var(--text-2); font-size: 12px; }
-.pg-quote .shop-bar .sb-more { margin-left: auto; padding: 0; border: 0; background: none; color: #2563EB; font-size: 12px; cursor: pointer; }
-.pg-quote .shop-bar .sb-more:hover { text-decoration: underline; }
 
 /* ลิ้นชักเลือกร้าน */
 .pg-quote .sd-wrap { position: fixed; inset: 0; z-index: 70; background: rgba(15,23,42,.35); display: flex; justify-content: flex-end; }
@@ -251,6 +234,8 @@ html[data-theme="cyber"] .pg-quote .v-empty { background: rgba(10,12,16,.9); bor
 .pg-quote .sd-head > div { flex: 1; min-width: 0; display: grid; }
 .pg-quote .sd-head strong { font-size: 14px; }
 .pg-quote .sd-head span { font-size: 12.5px; color: var(--text-3); }
+/* อักษรย่อโลโก้ร้านเป็น span เหมือนกัน — คงสีขาวบนพื้นสีร้าน ไม่ให้กฎบรรทัดบนทำให้เป็นสีเทา */
+.pg-quote .sd-head .shop-logo { color: #fff; }
 .pg-quote .sd-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; color: var(--text-2); }
 .pg-quote .sd-foot > b { font-size: 16px; color: var(--text); }
 
@@ -273,7 +258,6 @@ html[data-theme="cyber"] .pg-quote .v-empty { background: rgba(10,12,16,.9); bor
 .pg-quote .v-tools .t-ico { font: 700 15px/1 Georgia, serif; }
 
 /* ร้านจริงจากฐานข้อมูล: ไม่มีร้าน / มีร้านเดียว / ร้านที่พิมพ์สเปกนี้ไม่ได้ */
-.pg-quote .shop-bar .sb-one { margin-left: auto; color: var(--text-3); font-size: 12px; }
 .pg-quote .shop-bar.is-empty { border-radius: 10px; color: var(--text-2); justify-content: center; }
 .pg-quote .no-shops { display: grid; gap: 4px; padding: 18px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface); font-size: 14px; }
 .pg-quote .no-shops span { color: var(--text-3); font-size: 13px; }
@@ -330,7 +314,7 @@ html[data-theme="cyber"] .pg-quote .v-empty { background: rgba(10,12,16,.9); bor
 .pg-quote .v-scale .sp-in input { flex: 1; min-width: 0; border: 0; padding: 5px 8px; font-size: 13px; font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; text-align: right; background: transparent; color: var(--text); outline: none; }
 .pg-quote .v-scale .sp-in i { font-style: normal; font-size: 11.5px; color: var(--text-3); padding: 0 8px 0 2px; font-family: 'JetBrains Mono', monospace; }
 .pg-quote .v-scale .sp-lock { width: 30px; height: 84px; border: 1px solid var(--line-2); border-left: 0; border-radius: 0 8px 8px 0; background: var(--surface); color: var(--text-3); cursor: pointer; display: grid; place-items: center; }
-.pg-quote .v-scale .sp-lock.on { color: #1D4ED8; background: var(--blue-soft); border-color: #BFDBFE; }
+.pg-quote .v-scale .sp-lock.on { color: var(--blue); background: var(--blue-soft); border-color: #BFDBFE; }
 .pg-quote .v-scale .sp-lock:focus-visible { outline: 2px solid #1D4ED8; outline-offset: 1px; }
 .pg-quote .v-scale .sp-lock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .pg-quote .v-scale .sp-pct { grid-template-columns: 1fr 118px; margin-right: 36px; }
@@ -381,7 +365,11 @@ html[data-theme="cyber"] .pg-quote .dlv-opt { border-radius: 0; }
 .pg-quote .tech-tabs button small { display: block; font-size: 11.5px; color: var(--text-3); }
 .pg-quote .tech-tabs button:hover { color: var(--text); }
 .pg-quote .tech-tabs button[aria-selected="true"] { background: var(--surface); color: var(--blue); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(15,23,42,.06); }
-.pg-quote .tech-tabs button:focus-visible, .pg-quote .mopt:focus-visible, .pg-quote .pills button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+/* CNC ยังไม่เปิด → แถบเส้นประแยกจากแท็บที่เลือกได้ */
+.pg-quote .cnc-tab { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-bottom: 10px; padding: 7px 12px; border: 1px dashed var(--line-2); border-radius: 10px; background: transparent; color: var(--text-2); font: inherit; font-size: 13.5px; cursor: pointer; }
+.pg-quote .cnc-tab b { font-weight: 600; }
+.pg-quote .cnc-tab:hover { border-color: var(--blue); color: var(--blue); }
+.pg-quote .cnc-tab:focus-visible, .pg-quote .tech-tabs button:focus-visible, .pg-quote .mopt:focus-visible, .pg-quote .pills button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .pg-quote .mgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .pg-quote .mopt { display: grid; gap: 4px; text-align: left; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); cursor: pointer; font: inherit; color: var(--text); transition: border-color .15s; }
 .pg-quote .mopt:hover { border-color: var(--line-2); }
@@ -421,7 +409,6 @@ html[data-theme="cyber"] .pg-quote .dlv-opt { border-radius: 0; }
 .pg-quote .ns-form { display: grid; gap: 6px; margin-top: 4px; }
 .pg-quote .ns-form textarea { font-size: 13px; resize: vertical; min-height: 54px; }
 .pg-quote .ns-acts { display: flex; gap: 6px; justify-content: flex-end; }
-.pg-quote .sum-price .est-tag { background: #FFFBEB; color: #92400E; border-color: #FDE68A; }
 
 /* ตั้งค่าขั้นสูง: ปุ่มตัวเลือกเล็ก (หัวฉีด / ชั้น / infill / ลาย / ผนัง) */
 .pg-quote .adv-row { display: grid; gap: 6px; }
@@ -430,7 +417,7 @@ html[data-theme="cyber"] .pg-quote .dlv-opt { border-radius: 0; }
 .pg-quote .pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pg-quote .pills button { display: inline-grid; justify-items: center; min-width: 56px; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface);
   font: inherit; font-family: var(--f-mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text); cursor: pointer; line-height: 1.35; }
-.pg-quote .pills button small { font-family: var(--f-body, inherit); font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+.pg-quote .pills button small { font-family: var(--f-body, inherit); font-size: 10.5px; color: var(--text-2); white-space: nowrap; }
 .pg-quote .pills button[aria-checked="true"] { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
 .pg-quote .pills button.is-off { opacity: .4; cursor: not-allowed; background: var(--paper, #F8FAFC); }
 .pg-quote .mguide .mc-spec { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
@@ -449,29 +436,14 @@ html[data-theme="cyber"] .pg-quote .dlv-opt { border-radius: 0; }
 .pg-quote .promo-tag button { width: 24px; height: 24px; border: 0; border-radius: 50%; background: transparent; color: #166534; font-size: 17px; line-height: 1; cursor: pointer; flex: none; }
 .pg-quote .promo-tag button:hover { background: #DCFCE7; }
 .pg-quote .promo-err { margin: 6px 0 0; font-size: 13px; color: #B91C1C; }
-.pg-quote .sum-promo { display: flex; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 13.5px; color: #15803D; }
 .pg-quote .breakdown .bd-promo { color: #15803D; }
 
-/* ---------- ปุ่มล่าง: ใส่ตะกร้าไว้ก่อน + สั่งพิมพ์ ---------- */
-.pg-quote .buy-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 8px; }
-.pg-quote .buy-row .btn { width: 100%; }
-.pg-quote .cart-add { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--blue); background: var(--surface); color: var(--blue); }
-.pg-quote .cart-add:hover:not(:disabled) { background: var(--blue-soft); }
-.pg-quote .cart-add:disabled { opacity: .5; cursor: not-allowed; }
-@media (max-width: 420px) { .pg-quote .buy-row { grid-template-columns: 1fr; } }
+/* ---------- ปุ่มใส่ตะกร้า ---------- */
+.pg-quote .btn.cart-add { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--blue); background: var(--surface); color: var(--blue); }
+.pg-quote .btn.cart-add:hover:not(:disabled) { background: var(--blue-soft); }
+.pg-quote .btn.cart-add:disabled { opacity: .5; cursor: not-allowed; }
 
-/* ---------- แถบราคาด้านล่าง: ปุ่มย่อ/ขยาย (PriceSummaryCard) ---------- */
-/* เว้นที่ท้ายส่วนตั้งค่า (pb-64) — เลื่อนลงสุดแล้วแถบราคาไม่บังตัวเลือกสุดท้าย */
-.pg-quote .panel-in { padding-bottom: 16rem; }
-.pg-quote .sum-acts { display: inline-flex; align-items: baseline; gap: 14px; flex: none; }
-.pg-quote .sum-price .sum-min { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; font-weight: 500; min-height: 32px; }
-.pg-quote .sum-price .sum-min:hover { text-decoration: underline; }
-.pg-quote .sum-price button:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 4px; }
-.pg-quote .summary.is-min { padding-top: 10px; padding-bottom: 12px; }
-.pg-quote .summary.is-min .sum-price { margin: 0 0 8px; align-items: center; }
-.pg-quote .summary.is-min .sum-price .big { font-size: 26px; }
 .pg-quote .escrow-note b { color: var(--text); font-weight: 600; }
-@media (max-width: 960px) { .pg-quote .panel-in { padding-bottom: 18rem; } }
 
 /* แถบแจ้ง "ระบบหลังบ้านกำลังอัปเดต" (ServiceStatusBanner) — โทนเหลืองเตือน ไม่บังเนื้อหา */
 .pg-quote .svc-banner { display: flex; align-items: center; gap: 10px; max-width: 1200px; margin: 12px auto 0; padding: 10px 16px; border: 1px solid #FCD34D; border-radius: 10px; background: var(--amber-soft); color: #92400E; font-size: 14px; line-height: 1.65; }

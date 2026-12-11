@@ -18,6 +18,7 @@ import { evaluatePromo, reservePromo } from './promos.js';
 import { attachCartFiles } from './cartFiles.js';
 import { addEvent, fmtTHB } from './orders-lib.js';
 import { escrowUpfrontFor } from './escrow.js';
+import { recordTerms } from './terms-consent.js';
 
 /* ---------- สร้างคำสั่งซื้อ ----------
    หน้าเว็บส่งข้อมูลที่คำนวณจากหน้า /quote มา เราไม่เชื่อทุกอย่าง:
@@ -98,6 +99,7 @@ export async function createOrder(db, user, body) {
         qty, grams, text(body.time, 40), text(body.dims, 60), grand, ship.name, ship.phone, ship.address, src.portfolio_id, src.transfer_request_id, src.file_access,
         method, shipFee, shipProv?.code || null, detail ? JSON.stringify(detail) : null, promo?.code || null, discount, promo?.funded_by || null]);
     if (promo) await reservePromo(tx, promo, { userId: user.id, orderId: o.id });
+    await recordTerms(tx, 'orders', o.id, body);   // [RULE] หลักฐานการยอมรับเงื่อนไข (Clickwrap)
     await attachCartFiles(tx, user.id, o.id, body.cart_files);   // งานจากตะกร้า (ล็อกอิน): ไฟล์อยู่บนเซิร์ฟเวอร์แล้ว
     // เลขคำสั่งซื้อที่คนอ่าน: ORD-ปีเดือน-เลขลำดับ 4 หลัก เช่น ORD-202612-0007
     const { rows: [{ order_code }] } = await tx.query(

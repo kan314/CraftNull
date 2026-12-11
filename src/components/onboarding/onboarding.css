@@ -1,0 +1,38 @@
+/* หน้าต้อนรับสมาชิกใหม่ (OnboardingModal.jsx) — หัวและปุ่มติดอยู่กับที่ เนื้อหาตรงกลางเลื่อน */
+.modal.ob { max-width: 760px; background: var(--surface); color: var(--text); }
+.ob-in { display: flex; flex-direction: column; max-height: min(760px, calc(100dvh - 32px)); }
+.ob-head { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px 0; }
+.ob-step { font-size: 13px; color: var(--text-2); }
+.ob-step b { font-weight: 500; }
+.ob-skip { border: 0; background: none; padding: 8px; margin: -8px; font: inherit; font-size: 13.5px; color: var(--text-2); cursor: pointer; }
+.ob-skip:hover { color: var(--text); text-decoration: underline; }
+.ob-body { padding: 8px 24px 20px; overflow-y: auto; }
+.ob-body h2 { font-size: 22px; line-height: 1.4; outline: none; }
+.ob-sub { margin: 2px 0 16px; font-size: 14px; color: var(--text-2); }
+
+.ob-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.ob-card { position: relative; display: flex; flex-direction: column; gap: 10px; min-height: 132px; padding: 14px; text-align: left; font: inherit; color: var(--text);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); cursor: pointer; transition: border-color .15s, background .15s; }
+.ob-card:hover { border-color: var(--line-2); }
+.ob-card:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ob-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; background: var(--mist); color: var(--text-2); }
+.ob-name { font-size: 14px; font-weight: 500; line-height: 1.5; }
+.ob-check { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--blue); color: var(--on-primary); opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s; }
+.ob-card[aria-pressed="true"] { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); background: var(--tint); }
+.ob-card[aria-pressed="true"] .ob-ic { background: var(--surface); color: var(--blue); }
+.ob-card[aria-pressed="true"] .ob-check { opacity: 1; transform: none; }
+
+.ob-form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ob-form .full { grid-column: 1 / -1; }
+.ob-foot { display: flex; align-items: center; justify-content: flex-end; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--line); }
+.ob-err { margin: 0 auto 0 0; font-size: 13.5px; color: var(--err-ink); }
+
+@media (max-width: 720px) {
+  .ob-head, .ob-body, .ob-foot { padding-left: 16px; padding-right: 16px; }
+  .ob-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ob-card { min-height: 116px; padding: 12px; }
+  .ob-form { grid-template-columns: 1fr; }
+  .ob-foot { flex-wrap: wrap; }
+  .ob-err:not(:empty) { flex-basis: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { .ob-card, .ob-check { transition: none; } }

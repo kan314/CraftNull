@@ -9,14 +9,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useToast } from '../../lib/toast.jsx';
 import { IMG_TYPES, ImgIc, rawUpload } from '../Storefront.jsx';
 import { api } from '../../lib/api.js';
+import CategorySelect from '../CategorySelect.jsx';
 
 /* ---------- เพิ่มรูปผลงาน ---------- */
-const WORK_CATS = ['อะไหล่วิศวกรรม', 'โมเดลตั้งโชว์', 'Smart Home', 'Mixed Media'];
 const WORK_MATS = ['PLA', 'PETG', 'ABS', 'ASA', 'TPU', 'Resin'];
 export function AddWorkDialog({ open, onClose, onAdded }) {
   const toast = useToast();
   const ref = useRef(null), input = useRef(null);
-  const blank = { title: '', material_used: 'PLA', category: WORK_CATS[0], color_hex: '#334155' };
+  const blank = { title: '', material_used: 'PLA', category: 'อะไหล่วิศวกรรม', color_hex: '#334155' };
   const [f, setF] = useState(blank);
   const [photo, setPhoto] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ export function AddWorkDialog({ open, onClose, onAdded }) {
       <form className="sf-dlg-body" onSubmit={submit}>
         <h2 id="sf-work-h">เพิ่มรูปผลงาน</h2>
         <button type="button" className={`sf-drop${photo ? ' has' : ''}`} onClick={() => input.current.click()}>
-          {photo ? <img src={photo.url} alt="รูปผลงานที่เลือก" /> : <><ImgIc /><span>เลือกรูปถ่ายชิ้นงานจริง</span><small>PNG, JPG, WebP ไม่เกิน 5 MB</small></>}
+          {photo ? <img loading="lazy" decoding="async" src={photo.url} alt="รูปผลงานที่เลือก" /> : <><ImgIc /><span>เลือกรูปถ่ายชิ้นงานจริง</span><small>PNG, JPG, WebP ไม่เกิน 5 MB</small></>}
         </button>
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden onChange={pick} />
         <div className="field"><label htmlFor="sf-w-t">ชื่อผลงาน</label>
@@ -65,7 +65,7 @@ export function AddWorkDialog({ open, onClose, onAdded }) {
         </fieldset>
         <div className="two-col sf-two">
           <div className="field"><label htmlFor="sf-w-c">หมวดหมู่</label>
-            <select id="sf-w-c" className="input" value={f.category} onChange={e => setF(x => ({ ...x, category: e.target.value }))}>{WORK_CATS.map(c => <option key={c}>{c}</option>)}</select></div>
+            <CategorySelect id="sf-w-c" value={f.category} onChange={category => setF(x => ({ ...x, category }))} /></div>
           <div className="field"><label htmlFor="sf-w-h">สีชิ้นงาน</label>
             <input id="sf-w-h" type="color" className="sf-color" value={f.color_hex} onChange={e => setF(x => ({ ...x, color_hex: e.target.value }))} /></div>
         </div>

@@ -6,6 +6,7 @@
  *               server/orderFiles.js, server/printers.js, server/taxdocs.js, server/payments.js
  *               ตาราง: shop_machine_nozzles, shops, shop_materials, shop_failures, orders, shop_wallet_tx, shop_payments
  */
+import { FRESH_SQL } from './shop-payment-expiry.js';
 import { randomInt } from 'node:crypto';
 import { catalogFor, floorsFor, FREE_FIELDS, FREE_MARGINS, MATERIAL_KEYS, modelFor, pricingCtx, resolveCost } from './pricingBaseline.js';
 import { HttpError } from './http.js';
@@ -78,7 +79,7 @@ export async function dashboard(db, shopCode) {
          FROM shop_failures f LEFT JOIN orders o ON o.id = f.order_id
         WHERE f.shop_code = $1 AND f.created_at >= date_trunc('month', now()) ORDER BY f.created_at DESC`),
     q(`SELECT amount_thb::float8 AS amount, kind, note, created_at FROM shop_wallet_tx WHERE shop_code = $1 ORDER BY id DESC LIMIT 20`),
-    q(`SELECT * FROM shop_payments WHERE shop_code = $1 AND (status = 'pending' OR paid_at > now() - interval '60 days') ORDER BY id DESC LIMIT 10`),
+    q(`SELECT * FROM shop_payments WHERE shop_code = $1 AND ((${FRESH_SQL}) OR paid_at > now() - interval '60 days') ORDER BY id DESC LIMIT 10`),
     shopTransfers(db, shopCode),   // คำขอให้ร้านอื่นพิมพ์ผลงานของร้านนี้ (server/transfers.js)
     shopModelFiles(db, shopCode),  // ไฟล์ 3 มิติที่ร้านโหลดไปสไลซ์ได้ (server/orderFiles.js)
   ]);
@@ -98,6 +99,8 @@ export async function dashboard(db, shopCode) {
       // การจัดส่ง (ตั้งค่าในแท็บตั้งค่าร้าน)
       allow_courier_delivery: s.allow_courier_delivery, allow_dropoff_pickup: s.allow_dropoff_pickup,
       dropoff_fee_thb: Number(s.dropoff_fee_thb), dropoff_instructions: s.dropoff_instructions,
+      // เวลาเตรียมงานและการจัดส่งต่อ 1 ออเดอร์ (src/lib/ship-date.js)
+      order_handling_hours: s.order_handling_hours, daily_cutoff_hour: s.daily_cutoff_hour, working_days: s.working_days,
       materials: mats.map(m => ({ ...m, is_in_stock: m.stock_remaining_grams > 0 })),
       printers: s.printers,
       nozzles,   // หัวฉีดของแต่ละเครื่อง (shop_machine_nozzles) — แท็บเครื่องพิมพ์

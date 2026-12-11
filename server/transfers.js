@@ -25,6 +25,7 @@
 import { HttpError, json, readJson, text } from './http.js';
 import { requireUser } from './sessions.js';
 import { distanceKm } from '../src/lib/queues.js';
+import { COLLAB_LIVE } from './showcase-lib.js';
 
 const OUT_COLS = `r.id, r.showcase_id, r.source_shop_code, r.target_shop_code, r.reason, r.buyer_province, r.auto_picked, r.status,
   r.decided_at, r.buyer_seen_at, r.created_at, i.title, src.shop_name AS source_name, dst.shop_name AS target_name,
@@ -55,7 +56,7 @@ async function portfolio(db, id) {
   const { rows: [it] } = await db.query(
     `SELECT i.showcase_id, i.shop_code, i.title, i.model_file_format, i.allow_external_print, s.user_id AS owner_id
        FROM showcase_items i JOIN shops s ON s.shop_code = i.shop_code AND s.user_id = i.user_id
-      WHERE i.showcase_id = $1 AND i.is_public = true`, [id]);
+      WHERE i.showcase_id = $1 AND i.is_public = true AND ${COLLAB_LIVE}`, [id]);   // Collab ที่ร้านซ่อน = ไม่เปิดให้โอน/สั่ง
   return it || null;
 }
 

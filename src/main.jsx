@@ -22,6 +22,11 @@ import { ThemeProvider } from './lib/theme.jsx';
 import { ToastProvider } from './lib/toast.jsx';
 import './styles/global.css';
 import './styles/components.css';
+import './styles/light-islands.css';
+
+// [RULE] CSS กลางต้องอยู่หลัง CSS ของหน้าเสมอ (กฎน้ำหนักเท่ากัน ตัวหลังชนะ) แต่หน้าแยกไฟล์แล้วโหลดทีหลัง
+//        → ย้าย CSS กลางไปต้น <body> · ตอน build ทำใน vite.config.js (coreCssLast)
+if (import.meta.env.DEV) document.body.prepend(...document.querySelectorAll('style[data-vite-dev-id*="/src/styles/"]'));
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

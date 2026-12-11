@@ -82,7 +82,7 @@ export function usePrintQuote({ S, set, parts, model, alert, avail, availStatus,
     .map(r => `${r.s.shop_name} (${machinesOf(r.s).filter(m => fitsBox(model.dims, m)).map(m => m.model)[0] || ''})`) : [];
   const tooBigHere = model && !fits && !noneFit ? { text: `ชิ้นงานใหญ่เกินขนาดฐานพิมพ์ของร้านนี้ (สูงสุด ${shop.printer.x}×${shop.printer.y}×${shop.printer.z} mm)${bigger.length ? ` ร้านที่มีเครื่องใหญ่พอ: ${bigger.join(', ')}` : ''}` } : null;
   const overlap = hasOverlap(parts);
-  const shownAlert = noneFit ? { text: TOO_BIG } : tooBigHere || overlap ? (tooBigHere || { text: 'ชิ้นงานวางทับกันบนฐาน ลากแยกออกจากกัน หรือกด "จัดเรียงอัตโนมัติ"' }) : alert;
+  const shownAlert = noneFit ? { text: TOO_BIG } : tooBigHere || overlap ? (tooBigHere || { text: 'ชิ้นงานวางทับกันบนฐาน ลากแยกออกจากกัน หรือกด "จัดเรียงอัตโนมัติ" ในปรับแต่งเพิ่มเติม' }) : alert;
 
   return { all, valid, shopCode, shop, cards, recM, lockedWhy, noShops, shopMats, colorHex, eff, q, ok, match,
     ship, method, shipFee, grand, phys, matAvail, noShopMat, est, haveNz, lh, qualityOn, fits, shownAlert };

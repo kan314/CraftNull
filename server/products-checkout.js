@@ -12,6 +12,7 @@ import { addressText, provinceByCode } from '../src/lib/thai.js';
 import { shippingFor } from './recommend.js';
 import { parseTaxRequest, saveTaxRequest } from './taxdocs.js';
 import { escrowUpfrontFor } from './escrow.js';
+import { recordTerms } from './terms-consent.js';
 
 /* ---------- ค่าที่ลูกค้าปรับแต่ง ---------- */
 function cleanCustom(c, cfg) {
@@ -115,6 +116,7 @@ export async function checkout(db, user, body) {
         head.colors.base?.hex || head.p.w_color || '#94A3B8', qty, printGrams, mto.length ? `เตรียมส่งภายใน ${lead} วัน` : 'พร้อมส่ง',
         text(lines[0].p.size_text, 60), grand, ship.name, ship.phone, ship.address, work, work ? 'source_shop' : 'customer_file',
         method, fee, prov?.code || null, detail ? JSON.stringify(detail) : null]);
+    await recordTerms(tx, 'orders', o.id, body);   // [RULE] หลักฐานการยอมรับเงื่อนไข (Clickwrap)
     const { rows: [{ order_code }] } = await tx.query(
       `UPDATE orders SET order_code = 'ORD-' || to_char(created_at, 'YYYYMM') || '-' || lpad(id::text, 4, '0'), escrow_upfront_pct = $2
         WHERE id = $1 RETURNING order_code`, [o.id, await escrowUpfrontFor(tx, shop.shop_code)]);   // [RULE] ล็อก % เงินพักตามระดับร้าน ณ ตอนสั่ง

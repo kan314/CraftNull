@@ -62,14 +62,14 @@ export async function currentUser(db, req) {
 /* อ่านข้อมูลผู้ใช้ 1 คนในรูปแบบที่หน้าเว็บใช้ (ไม่มีรหัสผ่านหลุดออกไปแน่นอน เพราะไม่ได้ SELECT มา) */
 export async function userById(db, id) {
   const { rows: [u] } = await db.query(
-    `SELECT u.id, u.name, u.email, u.phone, u.avatar_url, u.provider, u.role, sh.shop_code
+    `SELECT u.id, u.name, u.email, u.phone, u.avatar_url, u.provider, u.role, u.onboarding_completed, sh.shop_code
        FROM users u
        LEFT JOIN shops sh ON sh.user_id = u.id   -- LEFT JOIN: ถ้าไม่มีร้าน ช่อง shop_code จะเป็น null
       WHERE u.id = $1`, [id]);
   if (!u) return null;
   return {
     id: u.id, name: u.name, contact: u.email || u.phone || '', avatar: u.avatar_url,
-    provider: u.provider, role: u.role,
+    provider: u.provider, role: u.role, onboarding_completed: u.onboarding_completed,   // false = สมาชิกใหม่ ยังไม่ผ่านหน้าต้อนรับ
     // Super Admin ที่ไม่มีร้านของตัวเอง ดูแลคิวร้านทดสอบ ADMIN-SANDBOX ในหน้า /dashboard แทน
     shop_code: u.shop_code || (u.role === 'SUPER_ADMIN' ? 'ADMIN-SANDBOX' : null),
   };

@@ -111,6 +111,10 @@ async function parseRaw(file) {
   if (ext === 'step' || ext === 'stp') return parseStep(buf);
   let obj;
   if (ext === 'obj') obj = new OBJLoader().parse(new TextDecoder().decode(buf));
+  else if (ext === 'glb') {   // glTF binary (โมเดลหน้าแรกของแอดมิน) — โหลดตัวอ่านเฉพาะตอนใช้ หน่วยมาตรฐาน glTF = เมตร แกน Y ขึ้นอยู่แล้ว
+    const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+    obj = await new Promise((ok, no) => new GLTFLoader().parse(buf, '', g => ok(g.scene), no));
+  }
   else {
     try { obj = new ThreeMFLoader().parse(buf); }
     catch (e) { console.warn('3MFLoader failed, using fallback', e); obj = parse3MFRaw(buf); }
@@ -130,5 +134,6 @@ async function parseRaw(file) {
   geoms.forEach(g => { arr.set(g.attributes.position.array, off); off += g.attributes.position.array.length; });
   const geom = new THREE.BufferGeometry(); geom.setAttribute('position', new THREE.BufferAttribute(arr, 3));
   if (ext === '3mf') { geom.rotateX(-Math.PI / 2); geom.userData.unit = read3MFUnit(buf); geom.userData.declared = true; }
+  if (ext === 'glb') { geom.userData.unit = 'm'; geom.userData.declared = true; }
   return geom;
 }

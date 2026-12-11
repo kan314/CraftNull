@@ -16,7 +16,7 @@ import { copyFile, mkdir, readdir, rename, stat, unlink } from 'node:fs/promises
 import path from 'node:path';
 import { MEDIA_FOLDERS, mediaKeyOf, mediaRoot } from './media.js';
 
-const KEY_RE = /^(public|private)\/(avatars|portfolio|models)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.[a-z0-9]{1,5}$/;
+const KEY_RE = /^(public|private)\/(avatars|portfolio|models|briefs|leads)\/\d{4}\/\d{2}\/[0-9a-f-]{36}\.[a-z0-9]{1,5}$/;
 const GRACE_MS = 60 * 60 * 1000;
 
 /* ไล่ทุกไฟล์ใต้ dir → key แบบ a/b/c.ext (ข้ามไฟล์ .part ที่ยังเขียนไม่เสร็จ และชื่อที่ไม่ตรงรูปแบบ) */

@@ -121,7 +121,7 @@ curl -X POST --data-binary @photo.jpg "http://localhost:5179/api/showcase/2/imag
 
 คำขอที่เปลี่ยนข้อมูลต้องส่งเป็น JSON จากเว็บเดียวกัน (กัน CSRF) หน้าเว็บเรียกผ่าน `src/lib/api.js` ซึ่งทำให้อัตโนมัติ
 
-## เข้าสู่ระบบด้วย Google / Facebook
+## เข้าสู่ระบบด้วย Google / LINE
 
 ระบบทำ OAuth ฝั่งเซิร์ฟเวอร์ (`server/auth.js`) ผู้ใช้ถูกเก็บในตาราง `users` และ session ในตาราง `sessions` (เก็บเฉพาะ hash ของ token, เบราว์เซอร์ถือ cookie แบบ httpOnly) ปุ่มจะใช้งานได้เมื่อใส่คีย์ในไฟล์ `.env` (คัดลอกจาก `.env.example`) แล้วเปิด `npm run dev` ใหม่
 
@@ -131,10 +131,11 @@ curl -X POST --data-binary @photo.jpg "http://localhost:5179/api/showcase/2/imag
 3. Authorized redirect URIs: `http://localhost:5179/api/auth/google/callback` (และ `https://โดเมนจริง/api/auth/google/callback` ตอนขึ้นจริง)
 4. ใส่ `GOOGLE_CLIENT_ID` และ `GOOGLE_CLIENT_SECRET` ใน `.env`
 
-**Facebook** — [Meta for Developers](https://developers.facebook.com/apps)
-1. Create app → ใช้งาน Facebook Login
-2. Facebook Login → Settings → Valid OAuth Redirect URIs: `http://localhost:5179/api/auth/facebook/callback`
-3. ใส่ `FACEBOOK_APP_ID` และ `FACEBOOK_APP_SECRET` ใน `.env`
-4. ระหว่างแอปยังเป็นโหมด Development มีแค่บัญชีที่เพิ่มเป็น tester ที่เข้าได้ ต้องเปลี่ยนเป็น Live ก่อนเปิดให้คนทั่วไป
+**LINE** — [LINE Developers Console](https://developers.line.biz/console/)
+1. Create a new channel → LINE Login (App type: Web app)
+2. แท็บ LINE Login → Callback URL: `https://โดเมนจริง/api/auth/line/callback` (และ `http://localhost:5179/api/auth/line/callback` ตอนทดสอบในเครื่อง)
+3. ใส่ `LINE_CHANNEL_ID` และ `LINE_CHANNEL_SECRET` (แท็บ Basic settings) ใน `.env`
+4. channel ใหม่เป็น Developing มีแค่ Admin/Tester ที่เข้าได้ ต้องกดเป็น Published ก่อนเปิดให้คนทั่วไป
+5. อยากได้อีเมลลูกค้า: ยื่นขอ Email address permission ในแท็บ Basic settings ผ่านแล้วค่อยใส่ `LINE_EMAIL_PERMISSION=1`
 
 ตอนขึ้นเว็บจริงให้ตั้ง `APP_URL=https://โดเมนจริง` เพื่อให้ cookie เป็นแบบ Secure และ callback ชี้โดเมนที่ถูกต้อง

@@ -2,12 +2,12 @@
  * @file server/payments.js
  * @description จ่ายเงินด้วย QR พร้อมเพย์ + ตรวจสลิปอัตโนมัติ
  * @access Private (User — ต้องล็อกอิน) — ผู้ซื้อของคำสั่งซื้อ / Private (SUPER_ADMIN — บางคำสั่งต้องยืนยัน Sudo PIN) (ตรวจสลิป)
- * @dependencies server/http.js, server/promos.js, server/payments-core.js, server/plans.js, server/sessions.js
+ * @dependencies server/http.js, server/shop-payment-expiry.js, server/promos.js, server/payments-core.js, server/plans.js, server/sessions.js
  *               server/boost-lib.js (แพ็กเครดิต Boost) — ตาราง: shop_payments
  *
  * ใช้กับการจ่ายเงิน 2 แบบ (ระบบเดียวกันทุกขั้นตอน):
  *   order = ลูกค้าจ่ายค่าคำสั่งซื้อ       /api/orders/:code/payment-qr | verify-slip
- *   shop  = ร้านจ่ายค่าแพ็กเกจ/เติมกระเป๋า/ซื้อ Boost  /api/seller/payments/:code/payment-qr | verify-slip | simulate
+ *   shop  = ร้านจ่ายค่าแพ็กเกจ/เติมกระเป๋า/ซื้อ Boost  /api/seller/payments/:code/payment-qr | verify-slip | simulate | cancel
  *
  * Workflow ของการจ่าย 1 ครั้ง:
  *   1. ขอ QR → GET .../payment-qr
@@ -19,8 +19,9 @@
  *          ① สลิปจริง และไม่เคยใช้ในระบบเรา   ② ผู้รับคือบัญชีกลาง CraftNull   ③ ยอดตรงกับยอดที่ล็อกไว้ "ทุกสตางค์"
  *        ผ่านครบ → order: สถานะ escrow_held (เงินพักในระบบ 100%)
  *                 shop:  เปิดแพ็กเกจ 30 วัน / เพิ่มเงินในกระเป๋าค่าส่ง
- *   3. ถ้าเลย 15 นาที → QR หมดอายุ กด "สร้าง QR ใหม่" = POST .../payment-qr
- *        เศษสตางค์ของ QR ที่หมดอายุจะถูกคืนเข้ากองกลางตอนมีคนขอล็อกครั้งถัดไป
+ *   3. ถ้าเลย 15 นาที → order: ยกเลิกคำสั่งซื้ออัตโนมัติ (Soft-Cancel, server/order-expiration.js) คืนเศษสตางค์ทันที
+ *                       shop:  QR หมดอายุ กด "สร้าง QR ใหม่" = POST .../payment-qr
+ *                              ค้างเกิน 30 นาที = expired · กดยกเลิก = cancelled (server/shop-payment-expiry.js)
  *
  * ตั้งค่าในไฟล์ .env:
  *   CLEARING_PROMPTPAY_ID     เลขพร้อมเพย์ของบัญชีพักเงินกลาง (เบอร์มือถือ / เลขนิติบุคคล 13 หลัก)
@@ -34,6 +35,8 @@ import { allocate, applyShopPayment, fmt2, KINDS, MAX_SLIP, mine, qrOut, simulat
 import { PLAN_DAYS, PLANS } from './plans.js';
 import { requireUser } from './sessions.js';
 import { BOOST_PACKS } from './boost-lib.js';
+import { expireByCode } from './order-expiration.js';
+import { cancelShopPayment, expireShopPayments, PENDING_MINUTES } from './shop-payment-expiry.js';
 
 // ชื่อที่โมดูลอื่น import จากไฟล์นี้ — ย้ายไปไฟล์ย่อยแล้ว ส่งต่อไว้ให้ใช้ชื่อเดิมได้
 export { simulateAllowed } from './payments-core.js';
@@ -45,6 +48,7 @@ export { simulateAllowed } from './payments-core.js';
 export async function createShopPayment(db, user, purpose, amount, promo = null, listPrice = amount) {
   if (!user.shop_code) throw new HttpError(404, 'ยังไม่มีร้าน');
   const promoCode = promo?.code || null;
+  await expireShopPayments(db, { shopCode: user.shop_code });   // รายการเก่าที่หมดเวลา ไม่เอากลับมาใช้
   // มีรายการแบบเดียวกันที่ยังไม่จ่ายอยู่แล้ว (ยอดและโค้ดเดียวกัน) → ใช้อันเดิม (กดซ้ำไม่สร้างรายการรก)
   if (amount > 0) {
     const { rows: [old] } = await db.query(
@@ -86,18 +90,36 @@ export const shopPaymentOut = r => r && ({
     : BOOST_PACKS[r.purpose] ? `Boost Credits ${BOOST_PACKS[r.purpose].credits.toLocaleString('th-TH')} เครดิต`
     : `แพ็กเกจ ${PLANS[r.purpose.slice(5)].label} ${PLAN_DAYS} วัน`,
   paid_at: r.paid_at, created_at: r.created_at,
+  // เหลือเวลาแจ้งเตือนอีกกี่มิลลิวินาที (ครบ 30 นาที = เลิกแจ้ง) หน้าเว็บใช้ตั้งเวลาซ่อนแบนเนอร์
+  open_ms: r.status === 'pending' ? Math.max(0, new Date(r.created_at).getTime() + PENDING_MINUTES * 60_000 - Date.now()) : 0,
   // โค้ดส่วนลดแพ็กเกจ: ราคาเต็ม − ส่วนลด = amount
   promo_code: r.promo_code || null, discount: Number(r.discount_thb) || 0, list_price: r.list_price_thb == null ? Number(r.amount_thb) : Number(r.list_price_thb),
 });
 
 export async function handlePayments(db, req, res, parts) {
-  // /api/orders/:code/(payment-qr|verify-slip)  หรือ  /api/seller/payments/:code/(payment-qr|verify-slip|simulate)
+  // /api/orders/:code/(payment-qr|verify-slip)  หรือ  /api/seller/payments/:code/(payment-qr|verify-slip|simulate|cancel)
   let kind, code, action;
   if (parts[0] === 'orders' && parts.length === 3 && ['payment-qr', 'verify-slip'].includes(parts[2])) [kind, code, action] = ['order', parts[1], parts[2]];
   else if (parts[0] === 'seller' && parts[1] === 'payments' && parts.length === 4) [kind, code, action] = ['shop', parts[2], parts[3]];
   else return false;
   const user = await requireUser(db, req);
   code = text(code, 30);
+  // [RULE] คำสั่งซื้อที่หมดเวลาแล้ว → ยกเลิกก่อนทำอะไรต่อ (ไม่ต้องรอรอบกวาดทุก 1 นาที) → ขอ QR / ตรวจสลิป จะได้ 409
+  if (kind === 'order') await expireByCode(db, code);
+  else await expireShopPayments(db, { shopCode: user.shop_code || '', code });
+
+  // [PROCESS] ร้านกด "ยกเลิก" บนแบนเนอร์รอชำระ (กดซ้ำได้ — ปิดไปแล้วตอบสถานะเดิม)
+  if (kind === 'shop' && action === 'cancel' && req.method === 'POST') {
+    const status = await db.transaction(async tx => {
+      const r = await mine(tx, 'shop', user, code);
+      if (r.status === 'paid') throw new HttpError(409, 'รายการนี้ชำระเงินแล้ว ยกเลิกไม่ได้');
+      if (r.status !== 'pending') return r.status;
+      await cancelShopPayment(tx, r);
+      return 'cancelled';
+    });
+    json(res, 200, { ok: true, status });
+    return true;
+  }
 
   if (action === 'payment-qr' && (req.method === 'GET' || req.method === 'POST')) {
     // GET = ขอ QR (ยังไม่มีก็สร้างให้) / POST = "สร้าง QR ใหม่" หลังหมดอายุ

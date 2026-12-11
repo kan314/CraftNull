@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="52 22 762 762">
+<!-- ไอคอนแท็บ: พื้นโปร่งใส + ขอบบางสีตรงข้าม เห็นได้ทั้งแท็บสว่างและมืด (รูปทรงจาก src/lib/brand-mark.js) -->
+<style>.o{fill:#fff;stroke:#fff;stroke-width:92;stroke-linejoin:round}.m{fill:#09090B}@media (prefers-color-scheme:dark){.o{fill:#09090B;stroke:#09090B}.m{fill:#fff}}</style>
+<g class="o"><path fill-rule="evenodd" d="M107 406.5a325 333.5 0 1 0 650 0a325 333.5 0 1 0-650 0ZM199.3 406.2a233 245.1 0 1 0 466 0a233 245.1 0 1 0-466 0Z"/><path d="M677 67 735 119 189 726 131 673Z"/></g>
+<g class="m"><path fill-rule="evenodd" d="M107 406.5a325 333.5 0 1 0 650 0a325 333.5 0 1 0-650 0ZM199.3 406.2a233 245.1 0 1 0 466 0a233 245.1 0 1 0-466 0Z"/><path d="M677 67 735 119 189 726 131 673Z"/></g>
+</svg>

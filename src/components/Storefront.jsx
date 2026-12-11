@@ -63,7 +63,7 @@ export function CoverBanner({ sf, owner, onEdit }) {
   const preset = isPreset(sf.banner_url) ? (sf.banner_url || 'preset:blueprint').slice(7) : null;
   return (
     <div className={`sf-cover${preset ? ' is-' + preset : ' is-photo'}`}>
-      {preset ? <CoverArt /> : <img src={sf.banner_url} alt="" style={{ objectPosition: `50% ${sf.banner_position}%` }} />}
+      {preset ? <CoverArt /> : <img src={sf.banner_url} alt="" decoding="async" fetchpriority="high" style={{ objectPosition: `50% ${sf.banner_position}%` }} />}
       {owner && <button type="button" className="sf-glass sf-cover-btn" onClick={onEdit}><ImgIc /> เปลี่ยนรูปปก</button>}
     </div>
   );

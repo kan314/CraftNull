@@ -18,6 +18,7 @@
  * เอกสารเป็นหน้า HTML ขนาด A4 กด "ดาวน์โหลด PDF" = หน้าต่างพิมพ์ของเบราว์เซอร์ → บันทึกเป็น PDF (ตัวอักษรไทยถูกต้อง 100%)
  */
 
+import { markSvg } from '../src/lib/brand-mark.js';
 import { DOC_BTN_CSS, DOC_CSP, docButtons, pdfScript } from './doc-pdf.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { HttpError, json, readJson, text } from './http.js';
@@ -95,6 +96,7 @@ export function renderAccountingDoc({
   referenceLabel = 'อ้างอิงคำสั่งซื้อ',
   referenceCode = orderCode,
   showVat = vat > 0,
+  byPlatform = false,   // true = CraftNull เป็นผู้ออกเอกสารเอง (ใบเสร็จรับเงินพัก)
 }) {
   const sub = Math.round((total - vat) * 100) / 100;
   const rows = lines.map((line, index) => {
@@ -135,6 +137,8 @@ ${DOC_BTN_CSS}
 .header{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(270px,.9fr);gap:28px;padding-bottom:22px;border-bottom:1px solid #e2e8f0}
 .issuer{display:flex;align-items:flex-start;gap:12px;min-width:0}
 .issuer-info{min-width:0}
+.brand{display:flex;align-items:center;gap:10px;margin-bottom:12px;font-size:21px;line-height:1;font-weight:700;letter-spacing:-.02em;color:#0f172a}
+.brand svg,.footnote svg{flex:none;display:block}
 .issuer-name{display:block;font-size:19px;line-height:1.35;font-weight:700;color:#0f172a}
 .issuer-line{margin-top:5px;color:#475569;font-size:12.5px}
 .tax-id{margin-top:4px;color:#475569;font-size:12px}
@@ -181,7 +185,7 @@ table{width:100%;border-collapse:collapse}
 .signature-date{margin-top:3px;color:#64748b;font-size:11px}
 .issuer-sign{margin-top:2px;color:#475569;font-size:11.5px}
 .digital-stamp{display:inline-block;margin-top:7px;padding:3px 9px;border:1px dashed #93c5fd;border-radius:5px;color:#64748b;font-size:10px;transform:rotate(-2deg)}
-.footnote{margin:25px 0 0;text-align:center;color:#94a3b8;font-size:10.5px}
+.footnote{display:flex;align-items:center;justify-content:center;gap:6px;margin:25px 0 0;text-align:center;color:#94a3b8;font-size:10.5px}
 @media(max-width:640px){
   .action-bar{align-items:stretch;flex-direction:column}
   .action-group{justify-content:space-between}
@@ -228,6 +232,7 @@ ${docButtons()}
   <header class="header">
     <div class="issuer">
       <div class="issuer-info">
+        ${/* [RULE] หัวเอกสารใช้โลโก้ CraftNull เฉพาะใบที่แพลตฟอร์มออกเอง ใบของร้าน = ร้านเป็นผู้ออก */ byPlatform ? `<div class="brand">${markSvg(30)}<span>CraftNull</span></div>` : ''}
         <strong class="issuer-name">${esc(seller.name)}</strong>
         ${seller.branch ? `<div class="issuer-line">(${esc(seller.branch)})</div>` : ''}
         ${seller.address ? `<div class="issuer-line">${esc(seller.address)}</div>` : ''}
@@ -282,7 +287,7 @@ ${docButtons()}
       <span class="digital-stamp">ออกเอกสารอัตโนมัติผ่านระบบ CraftNull</span>
     </div>
   </section>
-  <p class="footnote">เอกสารฉบับนี้ออกโดยระบบอิเล็กทรอนิกส์ของแพลตฟอร์ม CraftNull ในนามของผู้ขายสินค้า/ผู้ให้บริการ</p>
+  <p class="footnote">${markSvg(14, '#64748b')}<span>เอกสารฉบับนี้ออกโดยระบบอิเล็กทรอนิกส์ของแพลตฟอร์ม CraftNull ในนามของผู้ขายสินค้า/ผู้ให้บริการ</span></p>
 </main>
 <script>
 function setCopy(copy){document.getElementById('copyLabel').textContent=copy?'สำเนา':'ต้นฉบับ';document.querySelectorAll('.copy-switch button').forEach((button,index)=>button.setAttribute('aria-pressed',String(index===(copy?1:0))))}
@@ -393,7 +398,7 @@ export async function handleTaxDocs(db, req, res, parts) {
       total, vat: Number(d.vat_thb), orderCode: d.order_code, paidAt: thDate(d.paid_at || d.issued_at), autoPrint,
       documentLabel: tax ? 'ใบเสร็จรับเงิน / ใบกำกับภาษี' : 'ใบเสร็จรับเงิน',
       englishLabel: tax ? 'RECEIPT / TAX INVOICE' : 'RECEIPT',
-      taxInvoice: tax,
+      taxInvoice: tax, byPlatform: !tax,
     }));
     return true;
   }

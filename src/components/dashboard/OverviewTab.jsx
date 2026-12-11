@@ -13,6 +13,8 @@ import { fmtTHB } from '../../data/catalog.js';
 import { Locked, thTime } from './dash-shared.jsx';
 import { QueueTable } from './QueueTable.jsx';
 import { TransferBox } from './TransferBox.jsx';
+import { DesignerSwitch } from './DesignerPanel.jsx';
+import { ENABLE_DESIGNER_BETA } from '../../lib/feature-flags.js';
 
 export default function OverviewTab({ data, setData, queue, waiting, xfers, can, go, act, busy }) {
   const SHOP = data.shop;
@@ -58,6 +60,7 @@ export default function OverviewTab({ data, setData, queue, waiting, xfers, can,
                 </div>
               </section>
             ) : <Locked feature="ai_summary" go={go}>ให้ AI สรุปยอดขาย สต็อกที่ควรสั่ง และสาเหตุงานเสียของร้านคุณทุกเดือน</Locked>}
+            {ENABLE_DESIGNER_BETA && <DesignerSwitch go={go} />}
             <section className="sec"><h2>งานที่ต้องเริ่มพิมพ์ <button className="link-btn" onClick={() => go('queue')}>ดูคิวงานทั้งหมด ({queue.length})</button></h2>
               {waiting ? <QueueTable rows={queue.filter(o => o.status === 'escrow_held')} act={act} busy={busy} can={can} vat={SHOP.vat_ok} />
                 : <div className="card empty">ไม่มีงานรอเริ่มพิมพ์ งานใหม่ที่ลูกค้าชำระเงินแล้วจะขึ้นที่นี่</div>}

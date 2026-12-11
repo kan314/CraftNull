@@ -132,8 +132,6 @@ p { margin: 0; }
 }
 .nav-in { display: flex; align-items: center; gap: 28px; height: 64px; }
 .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--f-display); font-weight: 650; font-size: 19px; letter-spacing: -.02em; color: var(--text); }
-.logo svg { width: 28px; height: 28px; }
-.logo .null { color: var(--text-3); transition: color .25s; }
 .nav-links { display: flex; gap: 4px; margin: 0 auto; }
 .nav-links a { padding: 8px 12px; border-radius: 8px; text-decoration: none; font-size: 15px; color: var(--text-2); }
 .nav-links a:hover { color: var(--text); background: var(--mist); }
@@ -141,7 +139,6 @@ p { margin: 0; }
 .nav-cta { display: flex; gap: 8px; align-items: center; }
 .nav-cta .login { text-decoration: none; font-size: 15px; padding: 8px 10px; color: var(--text-2); }
 .nav.on-dark { background: rgba(20,26,42,.94); border-color: var(--ink-line); color: #fff; }
-.nav.on-dark .logo .null { color: var(--cyan); }
 .nav.on-dark .nav-links a, .nav.on-dark .login { color: rgba(255,255,255,.72); }
 .nav.on-dark .nav-links a:hover { color: #fff; background: rgba(255,255,255,.08); }
 .nav-burger { display: none; background: none; border: 0; padding: 8px; cursor: pointer; }
@@ -351,7 +348,6 @@ html[data-theme="cyber"] .pill[aria-pressed="true"] { background: var(--blue); c
 html[data-theme="cyber"] .nav, html[data-theme="cyber"] .nav.on-dark { background: rgba(5, 5, 5, .82); border-color: var(--line); color: var(--text); }
 html[data-theme="cyber"] .nav-links a:hover { background: rgba(0, 240, 255, .08); color: var(--cyan); }
 html[data-theme="cyber"] .nav-links a[aria-current="page"] { color: var(--blue); }
-html[data-theme="cyber"] .logo .null, html[data-theme="cyber"] .nav.on-dark .logo .null, html[data-theme="cyber"] .footer .logo .null { color: var(--blue); }
 html[data-theme="cyber"] .footer { border-top: 1px solid var(--line); }
 html[data-theme="cyber"] .toast { background: var(--surface); color: var(--text); border: 1px solid var(--cyan); box-shadow: 0 0 24px rgba(0, 240, 255, .25); border-radius: 0; }
 html[data-theme="cyber"] .modal { background: var(--surface); color: var(--text); }
@@ -410,3 +406,4 @@ html[data-theme="cyber"] .side nav a[aria-current="page"] svg { color: var(--blu
 html[data-theme="cyber"] .side nav a[aria-current="page"]::before { background: var(--blue); border-radius: 0; }
 html[data-theme="cyber"] .meter { border-radius: 0; background: rgba(255,255,255,.06); }
 html[data-theme="cyber"] .meter i { box-shadow: 0 0 10px currentColor; }
+.tile-collab-row { margin-top: 4px; }

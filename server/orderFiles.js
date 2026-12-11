@@ -93,6 +93,8 @@ export async function handleOrderFiles(db, req, res, parts) {
         `SELECT NULL::int AS id, 'work-' || showcase_id || '.' || format AS name, format, original, original_key AS storage_key FROM model_files WHERE showcase_id = $1`, [o.portfolio_id]));
       src = 'portfolio';
     }
+    if (!files.length && (await db.query('SELECT 1 FROM orders WHERE id = $1 AND files_purged_at IS NOT NULL', [o.id])).rowCount)
+      throw new HttpError(410, 'ไฟล์ 3 มิติของงานนี้ถูกลบตามนโยบายการเก็บไฟล์แล้ว');   // server/file-retention.js
     if (!files.length) throw new HttpError(404, 'คำสั่งซื้อนี้ไม่มีไฟล์ 3 มิติแนบมา');
     for (const f of files) f.original = await readBlob(f.original, f.storage_key);   // ในฐานข้อมูล หรือดิสก์/S3
 

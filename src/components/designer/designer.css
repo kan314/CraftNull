@@ -1,0 +1,103 @@
+/* ดีไซเนอร์ / สแกน 3 มิติ (Beta): หน้าต่างบรีฟ · การ์ดดีไซเนอร์ · หน้า /designers · ฟอร์มในหลังบ้าน — ใช้ตัวแปรสีเดิมทั้งหมด */
+.modal.brief-modal { max-width: 600px; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--surface); color: var(--text); }
+.bf { display: grid; gap: 16px; padding: 24px; }
+.modal.brief-modal .bf h2 { display: block; margin: 0; padding-right: 36px; font-size: 20px; letter-spacing: -.02em; outline: none; }
+.bf-close { position: absolute; top: 16px; right: 16px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font-size: 22px; line-height: 1; cursor: pointer; }
+.bf-close:hover { background: var(--mist); }
+.bf-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.bf-cats label { position: relative; display: grid; justify-items: start; align-content: start; gap: 4px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; line-height: 1.45; }
+.bf-cats label:hover { border-color: var(--line-2); }
+.bf-cats label.on { border-color: var(--blue); background: var(--tint); box-shadow: inset 0 0 0 1px var(--blue); }
+.bf-cats label:focus-within { outline: 2px solid var(--blue); outline-offset: 2px; }
+.bf-cats input { position: absolute; opacity: 0; }
+.bf-cats svg { color: var(--text-2); margin-bottom: 4px; }
+.bf-cats .on svg { color: var(--blue); }
+.bf-cats strong { font-size: 14.5px; font-weight: 600; }
+.bf-cats small { font-size: 12.5px; color: var(--text-2); }
+.bf-photos { display: flex; gap: 10px; }
+.bf-drop { position: relative; flex: 1; min-width: 0; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 14px; border: 1.5px dashed var(--line-2); border-radius: 10px; cursor: pointer; font-size: 14px; line-height: 1.5; color: var(--text-2); }
+.bf-drop svg { flex: none; }
+.bf-drop:hover, .bf-drop.is-drag, .bf-drop:focus-within { border-color: var(--blue); background: var(--tint); }
+.bf-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.bf-thumb { position: relative; width: 60px; height: 60px; flex: none; }
+.bf-thumb img { width: 100%; height: 100%; object-fit: cover; border: 1px solid var(--line); border-radius: 10px; }
+.bf-thumb button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 6px; background: rgba(15,23,42,.78); color: #fff; line-height: 1; cursor: pointer; }
+.bf-link { padding: 4px 0; border: 0; background: none; color: var(--blue); font: inherit; font-size: 14px; font-weight: 500; text-align: left; cursor: pointer; }
+.bf-link:hover { text-decoration: underline; }
+.bf-top { display: grid; }
+.bf-manual { justify-self: end; margin: -8px 0 -10px; font-size: 13.5px; }
+/* กาง/พับการ์ดประเภทงาน — ตอนพับไม่กินที่ และกด Tab ไม่เจอ */
+.bf-reveal { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; scroll-margin: 16px; transition: grid-template-rows .3s var(--ease), opacity .3s, visibility .3s; }
+.bf-reveal.is-open { grid-template-rows: 1fr; visibility: visible; opacity: 1; }
+.bf-reveal > div { min-height: 0; overflow: hidden; }
+.bf-reveal .bf-cats { margin-top: 16px; }
+.bf-reveal.is-open > div { overflow: visible; }
+.bf-pick { margin-top: 6px; padding: 1px 8px; border-radius: 999px; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 600; line-height: 1.6; }
+.bf-said { display: flex; align-items: flex-start; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.bf-said p { flex: 1; min-width: 0; margin: 0; font-size: 14.5px; line-height: 1.65; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.bf-said .bf-link { flex: none; padding: 0; line-height: 1.7; }
+.bf-out { display: grid; gap: 16px; transition: opacity .15s; }
+.bf-out[aria-busy="true"] { opacity: .55; }
+.bf-out h3 { margin: 0; font-size: 16px; outline: none; }
+@media (prefers-reduced-motion: reduce) { .bf-reveal, .bf-out { transition: none; } }
+.bf-extra { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+.bf-err { margin: 0; font-size: 14px; color: var(--err-ink); }
+.bf-foot { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--text-2); }
+.bf-ai { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }
+.bf-ai strong { font-size: 13px; color: var(--text-2); font-weight: 600; }
+.bf-ai p { margin: 2px 0 0; line-height: 1.65; }
+
+.dz-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.dz-card { display: grid; grid-template-columns: 44px 1fr; gap: 12px 14px; padding: 16px; align-content: start; height: 100%; }
+.dz-main { min-width: 0; display: grid; gap: 4px; }
+.dz-card h3 { margin: 0; font-size: 16px; overflow-wrap: anywhere; }
+.dz-card h3 a { color: inherit; text-decoration: none; }
+.dz-card h3 a:hover { color: var(--blue); }
+.dz-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0; font-size: 13px; color: var(--text-2); }
+.dz-meta > span:not(.badge) { display: inline-flex; align-items: center; gap: 4px; }
+.dz-caps { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--text-2); }
+.dz-acts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; align-self: end; }
+.dz-acts .btn { gap: 8px; }
+/* [RULE] สีตามแพลตฟอร์ม: LINE ใช้ตัวอักษรเข้ม เพราะตัวขาวบนเขียว #06C755 อ่านยาก */
+.dz-acts .btn.dz-line { background: #06C755; border-color: #06C755; color: #0F172A; }
+.dz-acts .btn.dz-fastwork { background: #0052CC; border-color: #0052CC; color: #FFFFFF; }
+.dz-acts .btn.dz-line:hover { background: #05B34C; }
+.dz-acts .btn.dz-fastwork:hover { background: #0047B3; }
+
+.wrap.pg-designers { padding-top: 40px; padding-bottom: 96px; min-height: 70vh; }
+.pg-designers h1 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: clamp(26px, 3.4vw, 34px); letter-spacing: -.02em; }
+.pg-designers .dz-lede { margin: 0; max-width: 62ch; color: var(--text-2); line-height: 1.65; }
+.pg-designers .dz-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 24px 0 16px; }
+.pg-designers .dz-bar a { margin-left: auto; font-size: 14px; }
+.pg-designers .dz-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; }
+.pg-designers .dz-empty { display: grid; justify-items: start; gap: 8px; padding: 32px; }
+.pg-designers .dz-empty h2 { margin: 0; font-size: 18px; }
+.pg-designers .dz-empty p { margin: 0 0 8px; color: var(--text-2); }
+
+.dz-switch { display: flex; align-items: center; gap: 16px; padding: 18px 20px; }
+.dz-switch > div { flex: 1; min-width: 0; }
+.dz-switch strong { font-size: 15px; }
+.dz-switch p { margin: 2px 0 0; font-size: 13.5px; line-height: 1.6; color: var(--text-2); }
+.dz-tog { flex: none; position: relative; width: 46px; height: 26px; padding: 0; border: 0; border-radius: 999px; background: var(--text-3); cursor: pointer; transition: background .15s; }
+.dz-tog i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); transition: transform .15s var(--ease); }
+.dz-tog[aria-checked="true"] { background: var(--blue); }
+.dz-tog[aria-checked="true"] i { transform: translateX(20px); }
+.dz-tog:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.dz-tog:disabled { opacity: .6; cursor: wait; }
+.dz-form { display: grid; gap: 18px; }
+.dz-form fieldset { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.dz-form legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.dz-form .dz-check { display: flex; align-items: center; gap: 10px; font-size: 14.5px; cursor: pointer; }
+.dz-form .dz-check input { width: 18px; height: 18px; accent-color: var(--blue); }
+.dz-form .dz-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.dz-form .dz-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+
+@media (max-width: 560px) {
+  .bf { padding: 20px 16px; }
+  .bf-cats { grid-template-columns: 1fr; gap: 8px; }
+  .bf-cats label { grid-template-columns: 24px 1fr; gap: 0 12px; padding: 12px; }
+  .bf-cats svg { grid-row: span 2; align-self: center; margin: 0; }
+  .bf-pick { grid-column: 2; }
+  .bf-extra { grid-template-columns: 1fr; }
+  .pg-designers .dz-bar a { margin-left: 0; width: 100%; padding-top: 4px; }
+}

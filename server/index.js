@@ -26,16 +26,30 @@ const { handleSeo, isSeoPath } = await import('./seo.js');
 const { getDb } = await import('./db.js');
 
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.ico': 'image/x-icon', '.json': 'application/json', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 
 /* ส่งไฟล์หน้าเว็บจาก dist/ (ไฟล์ใน /assets/ มีรหัสในชื่อไฟล์ จึงให้เบราว์เซอร์จำไว้ได้ 1 ปี) */
 async function serveStatic(req, res) {
   const rel = decodeURIComponent(new URL(req.url, 'http://local').pathname);
   let file = path.join(dist, rel);
   if (!file.startsWith(dist)) { res.statusCode = 403; return res.end(); }   // กันคนขอไฟล์นอกโฟลเดอร์ เช่น /../.env
-  try { if (!(await stat(file)).isFile()) throw 0; } catch { file = path.join(dist, 'index.html'); } // client-side routes
+  const asset = rel.startsWith('/assets/');
+  try { if (!(await stat(file)).isFile()) throw 0; } catch {
+    // [RULE] ไฟล์ของรุ่นเก่าที่ถูก build ทับ → 404 (หน้าเว็บจะโหลดใหม่เอง) ห้ามส่ง index.html แทน เพราะจะถูกจำไว้ 1 ปี
+    if (asset) { res.writeHead(404, { 'Cache-Control': 'no-store' }); return res.end(); }
+    file = path.join(dist, 'index.html');   // client-side routes
+  }
   res.setHeader('Content-Type', TYPES[path.extname(file)] || 'application/octet-stream');
-  if (rel.startsWith('/assets/')) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+  // ไฟล์ใน /assets/ ชื่อเปลี่ยนตามเนื้อหา จำได้ 1 ปี / หน้าเว็บต้องถามใหม่ทุกครั้ง ไม่งั้นได้รุ่นเก่า / รูป 1 วัน
+  res.setHeader('Cache-Control', asset ? 'public, max-age=31536000, immutable' : file.endsWith('.html') ? 'no-cache' : 'public, max-age=86400');
+  // [PROCESS] มีไฟล์ที่บีบไว้แล้ว (scripts/precompress.js) และเบราว์เซอร์รับได้ → ส่งไฟล์เล็กกว่า
+  res.setHeader('Vary', 'Accept-Encoding');
+  const accept = String(req.headers['accept-encoding'] || '');
+  for (const [enc, ext] of [['br', '.br'], ['gzip', '.gz']]) {
+    if (!new RegExp(`\\b${enc}\\b`).test(accept)) continue;
+    const small = await readFile(file + ext).catch(() => null);
+    if (small) { res.setHeader('Content-Encoding', enc); return res.end(small); }
+  }
   res.end(await readFile(file));
 }
 

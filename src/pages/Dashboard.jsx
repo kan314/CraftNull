@@ -25,6 +25,7 @@
  *   สต็อกเส้น     เพิ่มม้วน แก้ยอดคงเหลือ (Free ต้องตัดสต็อกเอง, Starter+ ตัดอัตโนมัติ)
  *   ตั้งค่าราคา    รุ่นเครื่อง + ต้นทุน (Free: ค่าไฟ+ระดับกำไร / Starter+: ทุกช่อง) ไม่ต่ำกว่าราคากลางของ Admin
  *   การจัดส่ง     กระเป๋าค่าส่ง + ใบปะหน้า (Starter+) เติมเงินด้วย QR พร้อมเพย์
+ *   งานออกแบบ     เปิดรับงานออกแบบ / สแกน 3D (Beta) → server/designers.js
  *   แพ็กเกจ       ซื้อ/ต่ออายุ ด้วย QR พร้อมเพย์ (ตรวจสลิปแบบเดียวกับลูกค้า)
  *   ตั้งค่า        ที่ตั้งร้าน / ข้อมูลออกเอกสาร (Pro) / โดเมนของร้าน (Pro)
  */
@@ -49,10 +50,14 @@ import { TransferBox } from '../components/dashboard/TransferBox.jsx';
 import { PayDialog, PlanPanel } from '../components/dashboard/PlanPanel.jsx';
 import BoostPanel from '../components/dashboard/BoostPanel.jsx';
 import { DeliveryPanel, DocsPanel, LocationPanel } from '../components/dashboard/ShopSettingsPanels.jsx';
+import { HandlingPanel } from '../components/dashboard/HandlingPanel.jsx';
 import { SpoolGrid } from './Inventory.jsx';
 import { AddSpoolDialog } from '../components/inventory/AddSpoolDialog.jsx';
 import ProductsPanel from '../components/ProductsPanel.jsx';
 import { PlanCheckout, PromotionsPanel } from '../components/PromoBits.jsx';
+import { DesignerPanel, DesignerSolo } from '../components/dashboard/DesignerPanel.jsx';
+import CollabTab from '../components/dashboard/CollabTab.jsx';
+import { ENABLE_DESIGNER_BETA } from '../lib/feature-flags.js';
 import '../components/admin.css';
 import './dashboard.css';
 
@@ -61,12 +66,14 @@ export default function Dashboard() {
   const { user, ready, refresh } = useAuth();
   const toast = useToast();
   const [data, setData] = useState(null);
+  const designer = useSearchParams()[0].get('tab') === 'designer' && ENABLE_DESIGNER_BETA;
   const load = useCallback(() => api('/api/seller/dashboard').then(setData).catch(err => toast(err.message)), [toast]);
   useEffect(() => { document.title = 'หลังบ้านร้าน — CraftNull'; }, []);
   useEffect(() => { if (ready && user) load(); }, [ready, user, load]);
 
-  if (ready && !user) return <Navigate to="/login?next=/dashboard" replace />;
+  if (ready && !user) return <Navigate to={`/login?next=/dashboard${designer ? '/designer' : ''}`} replace />;
   if (!data) return <div className="pg-dashboard"><main className="wrap dash-open"><p className="muted">กำลังโหลดหลังบ้าน…</p></main></div>;
+  if (!data.shop && designer) return <DesignerSolo />;   // รับงานออกแบบได้โดยไม่ต้องเปิดร้าน
   if (!data.shop) return <OpenShop onOpened={d => { setData(d); refresh(); reloadShops(); }} />;
   return <ShopDashboard data={data} setData={setData} reload={load} />;
 }
@@ -85,7 +92,7 @@ function ShopDashboard({ data, setData, reload }) {
   // /dashboard/billing/checkout?plan=pro_studio = หน้าสรุปยอดซื้อแพ็กเกจ (อยู่ใต้เมนู "แพ็กเกจ")
   const { pathname } = useLocation(), navigate = useNavigate();
   const checkoutPlan = pathname.startsWith('/dashboard/billing/checkout') ? params.get('plan') : null;
-  const tab = checkoutPlan ? 'plan' : NAV.some(n => n[0] === params.get('tab')) ? params.get('tab') : 'overview';
+  const tab = checkoutPlan ? 'plan' : params.get('tab') === 'collab' || NAV.some(n => n[0] === params.get('tab')) ? params.get('tab') : 'overview';
   const go = key => { navigate(key === 'overview' ? '/dashboard' : `/dashboard?tab=${key}`); window.scrollTo(0, 0); };
   const heading = useRef(null);
   const first = useRef(true);
@@ -113,6 +120,18 @@ function ShopDashboard({ data, setData, reload }) {
   const waiting = queue.filter(o => o.status === 'escrow_held').length;
   const expSoon = PLAN.expires_at && (new Date(PLAN.expires_at) - Date.now()) / 864e5 <= 5;
   const pendingPay = data.payments.find(p => p.status === 'pending');
+  const dropPay = useCallback(code => setData(d => ({ ...d, payments: d.payments.filter(p => p.code !== code) })), [setData]);
+  // [RULE] รายการรอชำระครบ 30 นาที = หมดอายุ → ซ่อนแบนเนอร์เองแม้เปิดหน้าค้างไว้
+  useEffect(() => {
+    if (!pendingPay) return;
+    const t = setTimeout(() => dropPay(pendingPay.code), pendingPay.open_ms);
+    return () => clearTimeout(t);
+  }, [pendingPay, dropPay]);
+  // [PROCESS] ยกเลิกรายการรอชำระ → สถานะ cancelled + ซ่อนแบนเนอร์ทันที
+  const cancelPay = async p => {
+    try { await api(`/api/seller/payments/${p.code}/cancel`, { body: {} }); dropPay(p.code); toast('ยกเลิกรายการแล้ว ถ้าโอนเงินไปแล้ว ติดต่อแอดมินพร้อมสลิป'); }
+    catch (err) { toast(err.message); reload(); }
+  };
   const xfers = data.transfers || [], xPending = xfers.filter(r => r.status === 'PENDING').length;   // คำขอให้ร้านอื่นพิมพ์ผลงานของเรา
 
   return (
@@ -135,7 +154,10 @@ function ShopDashboard({ data, setData, reload }) {
               <span>{pendingPay ? `มีรายการรอชำระ: ${pendingPay.label} ${fmtTHB(pendingPay.amount)}`
                 : PLAN.expired ? 'แพ็กเกจที่ซื้อไว้หมดอายุแล้ว ร้านกลับมาใช้ Free (ตัดสต็อกเอง ตั้งราคาเองไม่ได้)'
                 : `แพ็กเกจ ${PLAN.label} จะหมดอายุ ${thDate(PLAN.expires_at)}`}</span>
-              <button type="button" className="btn btn-primary btn-sm" onClick={() => pendingPay ? setPay(pendingPay) : go('plan')}>{pendingPay ? 'จ่ายเลย' : 'ต่ออายุ'}</button>
+              <div className="notice-acts">
+                {pendingPay && <button type="button" className="btn btn-secondary btn-sm" onClick={() => cancelPay(pendingPay)}>ยกเลิก</button>}
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => pendingPay ? setPay(pendingPay) : go('plan')}>{pendingPay ? 'จ่ายเลย' : 'ต่ออายุ'}</button>
+              </div>
             </div>
           )}
 
@@ -174,18 +196,20 @@ function ShopDashboard({ data, setData, reload }) {
           </>}
 
           {tab === 'pricing' && <div className="narrow"><PricingPanel shop={SHOP} can={can} setData={setData} go={go} /></div>}
+          {tab === 'designer' && <div className="narrow"><DesignerPanel /></div>}
+          {tab === 'collab' && <CollabTab />}
           {tab === 'products' && <ProductsPanel shopCode={SHOP.shop_code} />}
           {tab === 'works' && <div style={{ display: 'grid', gap: 18 }}><TransferBox list={xfers} setData={setData} /><WorksPanel /></div>}
           {tab === 'plan' && (checkoutPlan
             ? <PlanCheckout key={checkoutPlan} planKey={checkoutPlan} onBack={() => go('plan')} onPay={setPay}
                 onActivated={async () => { await reload(); reloadShops(); go('plan'); }} />
-            : <PlanPanel plan={PLAN} payments={data.payments} buy={p => { navigate(`/dashboard/billing/checkout?plan=${p}`); window.scrollTo(0, 0); }} resume={setPay} />)}
+            : <PlanPanel plan={PLAN} payments={data.payments} buy={p => { navigate(`/dashboard/billing/checkout?plan=${p}`); window.scrollTo(0, 0); }} resume={setPay} cancel={cancelPay} />)}
           {tab === 'promotions' && <div style={{ display: 'grid', gap: 18 }}><BoostPanel onPay={setPay} refreshKey={data} /><PromotionsPanel go={go} /></div>}
-          {tab === 'settings' && <div className="narrow" style={{ display: 'grid', gap: 18 }}><LocationPanel shop={SHOP} onSaved={setData} /><DeliveryPanel key={`${SHOP.allow_courier_delivery}${SHOP.allow_dropoff_pickup}${SHOP.dropoff_fee_thb}${SHOP.dropoff_instructions}`} shop={SHOP} onSaved={setData} /><DocsPanel shop={SHOP} can={can} setData={setData} go={go} /></div>}
+          {tab === 'settings' && <div className="narrow" style={{ display: 'grid', gap: 18 }}><LocationPanel shop={SHOP} onSaved={setData} /><HandlingPanel key={`${SHOP.order_handling_hours}-${SHOP.daily_cutoff_hour}-${(SHOP.working_days || []).join()}`} shop={SHOP} onSaved={setData} /><DeliveryPanel key={`${SHOP.allow_courier_delivery}${SHOP.allow_dropoff_pickup}${SHOP.dropoff_fee_thb}${SHOP.dropoff_instructions}`} shop={SHOP} onSaved={setData} /><DocsPanel shop={SHOP} can={can} setData={setData} go={go} /></div>}
         </main>
       </div>
 
-      <PayDialog pay={pay} onClose={() => setPay(null)} onPaid={async () => { await reload(); reloadShops(); if (checkoutPlan) go('plan'); }} />
+      <PayDialog pay={pay} onClose={() => { setPay(null); reload(); }} onPaid={async () => { await reload(); reloadShops(); if (checkoutPlan) go('plan'); }} />
 
       <OrderDialogs oa={oa} shop={SHOP} can={can} labelFee={data.label_fee} reload={reload} />
 

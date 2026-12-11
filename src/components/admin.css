@@ -88,3 +88,23 @@ tr.is-test > td:first-child { box-shadow: inset 3px 0 0 #7C3AED; }
 .adm-bar.is-collapsed .adm-bar-tools { flex: none; }
 .adm-bar.is-collapsed .badge-test { white-space: nowrap; }
 .pg-quote .panel-in > .adm-bar { margin-bottom: 0; }
+/* ปุ่มท้ายแถว: แก้ไข / รหัสผ่าน (เหลืองอำพัน) / ลบ (แดง) — src/components/admin-db/AdbRowActions.jsx */
+.pg-adb .adm-row-acts { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+.pg-adb .adm-act { height: 26px; padding: 0 10px; border-radius: 6px; border: 1px solid; background: var(--surface); font: 500 12px/1 var(--f-body); cursor: pointer; }
+.pg-adb .adm-act-pw { color: #B45309; border-color: #FDE68A; }
+.pg-adb .adm-act-pw:hover { background: #FFFBEB; }
+.pg-adb .adm-act-del { color: #DC2626; border-color: #FECACA; }
+.pg-adb .adm-act-del:hover:not(:disabled) { background: #FEF2F2; }
+.pg-adb .adm-act:disabled { opacity: .45; cursor: not-allowed; }
+.pg-adb .adm-act:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.adm-target { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px 16px; margin: 0; padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; }
+.adm-target dt { font-size: 12px; color: var(--text-3); }
+.adm-target dd { margin: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+.adm-pw-row { display: flex; gap: 8px; align-items: center; }
+.adm-pw-row .input { flex: 1; }
+.adm-pw-err { color: #DC2626; font-size: 12.5px; margin: 4px 0 0; }
+.adm-impact { font-size: 13.5px; padding: 10px 12px; border: 1px solid #FDE68A; background: #FFFBEB; border-radius: 8px; }
+.adm-impact ul { margin: 6px 0 0; padding-left: 18px; }
+.adm-impact li.is-stop { color: #B91C1C; font-weight: 600; }
+.adm-btn-danger { background: #DC2626; color: #fff; border-color: #DC2626; }
+.adm-btn-danger:hover:not(:disabled) { background: #B91C1C; }

@@ -1,11 +1,12 @@
 /* =============================================================================
    profile.css — หน้าตั้งค่าโปรไฟล์ (ใช้กล่อง .card .blk และฟอร์มเดียวกับหน้าชำระเงิน)
    ============================================================================= */
-.pg-profile .pf { max-width: 720px; padding: 36px 24px 88px; }
+.pg-profile .pf { display: grid; gap: 14px; max-width: 720px; padding: 36px 24px 88px; }
 .pg-profile .pf h1 { font-size: 28px; margin-bottom: 20px; }
 .pg-profile .field label small { font-size: 12px; font-weight: 400; color: var(--text-2); margin-left: 6px; }
 .pg-profile .hint { font-size: 13px; color: var(--text-2); }
-.pg-profile .pf-err { color: #B91C1C; font-size: 14px; }
+/* .pf เคยได้ระยะห่างจาก promo.css โดยบังเอิญ ตอนนี้หน้าแยกไฟล์แล้วจึงกำหนดเอง */
+.pg-profile .pf-err { margin: 0; color: #B91C1C; font-size: 14px; }
 .pg-profile .pf-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .pg-profile .pf-pw { margin-top: 16px; }
 /* หัวข้อย่อย "ที่อยู่จัดส่งประจำ" เหนือช่องที่อยู่แบบละเอียด */

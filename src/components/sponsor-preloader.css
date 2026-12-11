@@ -2,7 +2,8 @@
 .spl { position: fixed; inset: 0; z-index: 1000; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; justify-content: center;
   cursor: pointer; opacity: 1; transition: opacity 300ms ease; user-select: none; }
 .spl.is-out { opacity: 0; pointer-events: none; }
-.spl-cap { font-family: 'IBM Plex Sans Thai', 'Inter', sans-serif; font-size: 12px; line-height: 1.65; letter-spacing: .025em; color: #94A3B8; margin-bottom: 12px; }
+html .spl .spl-mark { color: #0F172A; animation: spl-in 200ms ease both; }   /* พื้นขาวทุกธีม */
+.spl-cap { margin-top: 24px; font-family: 'IBM Plex Sans Thai', 'Inter', sans-serif; font-size: 12px; line-height: 1.65; letter-spacing: .025em; color: #94A3B8; margin-bottom: 12px; }
 .spl-slot { height: 56px; display: flex; align-items: center; justify-content: center; }
 .spl-logo { animation: spl-in 200ms ease both;  max-height: 56px; width: auto; max-width: min(260px, 70vw); object-fit: contain; filter: grayscale(1); opacity: .75; }
 .spl-bar { width: 128px; height: 2px; margin-top: 24px; border-radius: 999px; background: #F1F5F9; overflow: hidden; }
@@ -12,6 +13,6 @@
 @keyframes spl-fill { to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) {
   .spl { transition: none; }
-  .spl-logo { animation: none; }
+  .spl-logo, html .spl .spl-mark { animation: none; }
   .spl-bar > span { animation: none; transform: scaleX(1); }
 }

@@ -1,8 +1,8 @@
 /**
  * @file src/components/SponsorPreloader.jsx
- * @description หน้าโหลดเริ่มต้นแสดงโลโก้ผู้สนับสนุน
+ * @description หน้าโหลดเริ่มต้น แสดงเครื่องหมาย Ø ของ CraftNull (และโลโก้ผู้สนับสนุน ถ้ามี)
  * @access Public
- * @dependencies ไม่มี (ใช้แค่ไลบรารีภายนอก)
+ * @dependencies src/components/CraftNullLogo.jsx
  *
  * แสดงครั้งเดียวต่อ session เฉพาะเมื่อหน้าแรกที่เปิดคือ / หรือ /quote
  * (sessionStorage 'craftnull_splash_shown') — เปลี่ยนหน้าไปมาจะไม่แสดงซ้ำ
@@ -10,18 +10,17 @@
  * คลิกที่ไหนก็ได้ หรือกด Esc / Enter / Space เพื่อข้ามทันที
  * อยากดูซ้ำ: เปิด /?splash หรือ /quote?splash (แสดงทุกครั้งที่มี ?splash)
  *
- * โลโก้: วางไฟล์จริงที่ public/images/sponsor-logo.png
- * ถ้ายังไม่มีไฟล์ ระบบใช้โลโก้ตัวอย่าง public/images/sponsor-logo.svg แทน
+ * ผู้สนับสนุน: วางไฟล์ที่ public/images/sponsor-logo.png แล้วจะขึ้นใต้โลโก้เรา (ไม่มีไฟล์ = ไม่แสดงส่วนนี้)
  */
 import { useCallback, useEffect, useState } from 'react';
+import CraftNullLogo from './CraftNullLogo.jsx';
 import './sponsor-preloader.css';
 
 const KEY = 'craftnull_splash_shown';
 const SHOW_MS = 1400;
 const FADE_MS = 300;
 const PATHS = ['/', '/quote'];
-const LOGO = '/images/sponsor-logo.png';        // ไฟล์จริง
-const LOGO_SAMPLE = '/images/sponsor-logo.svg'; // โลโก้ตัวอย่างเมื่อยังไม่มีไฟล์จริง
+const SPONSOR = '/images/sponsor-logo.png';
 
 function shouldShow() {
   try {
@@ -38,8 +37,7 @@ export default function SponsorPreloader() {
   useEffect(() => {
     if (phase === 'gone') return;
     let live = true;
-    const tryLoad = (src, next) => { const i = new Image(); i.onload = () => live && setLogo(src); i.onerror = () => live && next?.(); i.src = src; };
-    tryLoad(LOGO, () => tryLoad(LOGO_SAMPLE));
+    const i = new Image(); i.onload = () => live && setLogo(SPONSOR); i.src = SPONSOR;
     return () => { live = false; };
   }, []);   // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -65,8 +63,8 @@ export default function SponsorPreloader() {
   return (
     <div className={`spl${phase === 'fade' ? ' is-out' : ''}`} onClick={finish} role="status" aria-live="polite"
       aria-label="กำลังเตรียมระบบ คลิกเพื่อข้าม" title="คลิกเพื่อข้าม">
-      <span className="spl-cap">ร่วมสนับสนุนเทคโนโลยีโดย</span>
-      <span className="spl-slot">{logo && <img className="spl-logo" src={logo} alt="Sponsor" draggable="false" />}</span>
+      <CraftNullLogo iconOnly size={72} className="spl-mark" />
+      {logo && <><span className="spl-cap">ร่วมสนับสนุนเทคโนโลยีโดย</span><span className="spl-slot"><img className="spl-logo" src={logo} alt="Sponsor" draggable="false" /></span></>}
       <span className="spl-bar" aria-hidden="true"><span style={{ animationDuration: `${SHOW_MS}ms` }} /></span>
     </div>
   );

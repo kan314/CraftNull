@@ -62,7 +62,7 @@ export default function ForgotPassword() {
               <button className="btn btn-primary btn-lg" disabled={busy}>{busy ? 'กำลังส่ง…' : 'ส่งลิงก์ตั้งรหัสใหม่'}</button>
             </form>
             <p className="lg-hint">สมัครด้วยเบอร์โทรอย่างเดียว? ระบบส่งลิงก์ทางอีเมลไม่ได้ ติดต่อทีมงานเพื่อยืนยันตัวตน<br />
-              สมัครด้วย Google หรือ Facebook? ไม่ต้องตั้งรหัส กดปุ่มนั้นที่หน้าเข้าสู่ระบบได้เลย</p>
+              สมัครด้วย Google หรือ LINE? ไม่ต้องตั้งรหัส กดปุ่มนั้นที่หน้าเข้าสู่ระบบได้เลย</p>
             <Link className="lg-back" to="/login">กลับไปหน้าเข้าสู่ระบบ</Link>
           </>}
         </section>

@@ -1,0 +1,11 @@
+[33mcommit 66ae2b9b3599d7310b1da0675126af9b9f554346[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmaster[m[33m, [m[1;31morigin/master[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Nitikan <kangood23626@gmail.com>
+Date:   Wed Dec 9 05:00:04 2026 +0700
+
+    feat(core): initial v0.8 platform foundation (web, db, storage, and 3d quote engine) - Implement Next.js storefront, shop profiles, Pinterest-style explore gallery, and Shopee-like order tracking - Build 3D viewer & instant quote engine with master printer/material catalogs, nozzle presets, and promo codes - Implement dynamic 50/50 to 80/20 escrow clearing flow, PromptPay QR payment, and printable Thai VAT tax invoices - Decouple binary storage (avatars, portfolio, private .stl models) to S3/MinIO with hybrid Pi 5 + Lampang PC deployment configs - Add token-saving CLAUDE.md, .claudeignore, and automated database backup/audit tools - Note: Sector 3 AI Microservice (chat elicitation, shop insights, and amateur AI QC gatekeeper) is scaffolded and pending integration
+
+[33mcommit b3146066b9cad366dade6e88081a815f14967286[m
+Author: Nitikan <kangood23626@gmail.com>
+Date:   Wed Dec 9 04:58:20 2026 +0700
+
+    feat(core): initial v0.8 platform foundation (web, db, storage, and 3d quote engine)

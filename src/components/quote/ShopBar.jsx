@@ -1,14 +1,14 @@
 /**
  * @file src/components/quote/ShopBar.jsx
- * @description แถบ "ผู้ผลิต" เหนือปุ่มสั่งพิมพ์ในหน้า /quote
+ * @description แถบ "ผู้ผลิต" 1 บรรทัดใต้การ์ดหลักในหน้า /quote
  *              - SourceBar: ผลงานมีลิขสิทธิ์ → ล็อกร้านเจ้าของแบบ + ขออนุญาตให้ร้านอื่นพิมพ์ / สลับไปร้านที่ได้รับอนุญาต
- *              - ShopBar: ร้านที่ระบบแนะนำ/ลูกค้าเลือก + ปุ่ม "ดูร้านอื่นทั้งหมด"
+ *              - ShopBar: ร้านที่ระบบแนะนำ/ลูกค้าเลือก + วันพร้อมส่ง หรือเหตุผลที่ยังสั่งไม่ได้
  * @access Public (ขออนุญาตต้องล็อกอิน — ทำใน TransferModal)
  * @dependencies print_transfer_requests (ผ่าน useTransferRequests / server/transfers.js)
  */
 import { QueueBadge } from '../QueueBits.jsx';
 import { ShopLogo } from '../ShopBits.jsx';
-import { EMPTY_QUEUE } from '../../lib/queues.js';
+import { EMPTY_QUEUE, thShort } from '../../lib/queues.js';
 
 const tier = s => (s.quality_tier === 'pro' ? 'Verified Pro' : 'Amateur');
 
@@ -47,24 +47,25 @@ export function SourceBar({ shop, queue, isSrc, xfers, srcName, onAsk, onUse }) 
 }
 
 /**
- * แถบร้านในกล่องสรุปราคา
- * [RULE] ซ่อนปุ่ม "ดูร้านอื่น" เมื่อเข้ามาจากหน้าร้าน / ลิงก์ White-Label (locked) — ไม่ชวนลูกค้าไปร้านคู่แข่ง
+ * แถบร้าน 1 บรรทัด
+ * [RULE] เขียน "คิวว่าง" เฉพาะร้านที่ไม่มีงานรอจริง / ปุ่มเปลี่ยนร้านอยู่ใน AdvancedOptions (ซ่อนเมื่อล็อกร้าน)
  */
-export default function ShopBar({ ipLock, shop, byShop, isSrc, xfers, srcName, onAsk, onUse, noShops, match, model, locked, avail, recM, onMore }) {
+export default function ShopBar({ ipLock, shop, byShop, isSrc, xfers, srcName, onAsk, onUse, noShops, match, model, locked, recM, availStatus, lockedWhy, noShopMat }) {
   if (ipLock) return <SourceBar shop={shop} queue={byShop[shop.shop_code] || EMPTY_QUEUE} isSrc={isSrc} xfers={xfers} srcName={srcName} onAsk={onAsk} onUse={onUse} />;
   if (noShops) return <div className="shop-bar is-empty">ยังไม่มีร้านค้าเปิดให้บริการในขณะนี้</div>;
-  if (!(match || (model && !locked && avail.length > 0))) return null;
+  if (noShopMat) return null;   // การ์ดวัสดุบอกแล้วว่ายังไม่มีร้านรับวัสดุนี้
+  if (!match) {
+    const why = availStatus === 'loading' ? 'กำลังโหลดรายชื่อร้าน…' : availStatus === 'error' ? 'โหลดรายชื่อร้านไม่สำเร็จ ลองรีเฟรชหน้านี้'
+      : locked && shop.stub ? 'ไม่พบร้านนี้ในระบบ' : !model ? null
+        : lockedWhy ? `ร้าน ${shop.shop_name} พิมพ์งานนี้ไม่ได้: ${lockedWhy}` : 'ยังไม่มีร้านพิมพ์สเปกนี้ได้ ลองเปลี่ยนวัสดุหรือขนาดชิ้นงาน';
+    return why && <div className="shop-bar is-why" role="status">{why}</div>;
+  }
   return (
     <div className="shop-bar">
-      {match ? <>
-        <span className="sb-lbl">ผู้ผลิตที่{locked || match !== recM ? 'เลือก' : 'แนะนำ'}:</span>
-        <ShopLogo shop={match.s} size={18} />
-        <span className="sb-name">{match.s.shop_name}{match.s.province ? ` (${match.s.province})` : ''}</span>
-        <span className="sb-tier">• {tier(match.s)}</span>
-      </> : <span className="sb-lbl">ยังไม่มีร้านที่พิมพ์สเปกนี้ได้</span>}
-      {!locked && (avail.length > 1
-        ? <button type="button" className="sb-more" onClick={onMore}>ดูร้านอื่นทั้งหมด ({avail.length} ร้าน) ›</button>
-        : match && <span className="sb-one">มีผู้ให้บริการที่รองรับสเปกนี้ 1 ร้านในระบบ</span>)}
+      <span className="sb-lbl">ผู้ผลิตที่{locked || match !== recM ? 'เลือก' : 'แนะนำ'}:</span>
+      <ShopLogo shop={match.s} size={18} />
+      <span className="sb-name" title={match.s.shop_name}>{match.s.shop_name}</span>
+      <span className="sb-when">• {match.queue.wait_h > 0 ? '' : 'คิวว่าง'}พร้อมส่ง {thShort(match.ready)}</span>
     </div>
   );
 }

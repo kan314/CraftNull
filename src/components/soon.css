@@ -1,0 +1,47 @@
+/* โมดูล "เร็วๆ นี้": หน้า /cnc, /alliance และหน้าต่าง CNC ใน /quote — ใช้ตัวแปรสีเดิมทั้งหมด */
+.wrap.sn-page { padding-top: 40px; padding-bottom: 96px; min-height: 70vh; }
+.sn { display: grid; gap: 40px; max-width: 880px; }
+.sn > * { min-width: 0; }
+.sn-h1 { margin: 0 0 8px; font-size: clamp(26px, 3.4vw, 34px); letter-spacing: -.02em; }
+.sn-h2 { margin: 0 0 12px; font-size: 20px; letter-spacing: -.01em; }
+.sn-lede { margin: 0; max-width: 64ch; line-height: 1.65; color: var(--text-2); }
+.sn-classes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; }
+.sn-classes li { display: grid; align-content: start; gap: 4px; padding: 16px 18px; line-height: 1.6; }
+.sn-classes span { font-size: 13.5px; color: var(--text-2); }
+.sn-classes p { margin: 6px 0 0; font-size: 14px; }
+.sn-logo { width: 40px; height: 40px; object-fit: contain; }
+.sn-form { display: grid; gap: 16px; padding: 24px; }
+.sn-form h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+.sn-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.sn-note { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+.sn-err { margin: 0; font-size: 14px; color: var(--err-ink); }
+.sn-drop { position: relative; display: grid; justify-items: center; gap: 2px; padding: 18px; border: 1.5px dashed var(--line-2); border-radius: 10px; font-size: 14px; cursor: pointer; }
+.sn-drop span { font-size: 12.5px; color: var(--text-2); }
+.sn-drop:hover, .sn-drop.is-drag, .sn-drop:focus-within { border-color: var(--blue); background: var(--tint); }
+.sn-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.sn-file { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; font-size: 14px; overflow-wrap: anywhere; }
+.sn-flow { padding: 24px; }
+.sn-flow ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+.sn-flow li { position: relative; padding-top: 18px; border-top: 2px solid var(--line-2); line-height: 1.55; }
+.sn-flow li::before { content: ''; position: absolute; top: -6px; left: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); }
+.sn-flow li span { display: block; font-size: 13px; color: var(--text-2); }
+.sn-flow li p { margin: 4px 0 0; font-size: 13.5px; color: var(--text-2); }
+.sn-safe { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.65; }
+.sn-empty { padding: 24px; }
+.sn-empty p { margin: 4px 0 0; color: var(--text-2); }
+.modal.sn-modal { max-width: 720px; max-height: calc(100dvh - 32px); overflow-y: auto; background: var(--surface); color: var(--text); }
+.sn-modal .sn { gap: 24px; padding: 24px; }
+/* หน้าต่างนี้อยู่ใน /quote → ต้องชนะ .pg-quote … h2 */
+.modal.sn-modal .sn h2 { display: block; margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.modal.sn-modal .sn h2.sn-h1 { padding-right: 36px; font-size: 22px; }
+.sn-modal .sn-form { padding: 18px; }
+.modal.sn-modal .sn-form h2 { margin: 0; }
+.sn-close { position: absolute; top: 16px; right: 16px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 8px; background: none; color: var(--text-2); font-size: 22px; line-height: 1; cursor: pointer; }
+.sn-close:hover { background: var(--mist); }
+@media (max-width: 720px) {
+  .sn-two { grid-template-columns: 1fr; }
+  .sn-flow ol { grid-template-columns: 1fr; gap: 0; }
+  .sn-flow li { padding: 0 0 18px 22px; border-top: 0; border-left: 2px solid var(--line-2); }
+  .sn-flow li::before { top: 6px; left: -6px; }
+  .sn-flow li:last-child { padding-bottom: 0; }
+}

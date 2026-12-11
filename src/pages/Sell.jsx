@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 // หน้าสำหรับร้านพิมพ์: อธิบายรายได้ เครื่องมือ แพ็กเกจ คำถาม และช่องทางเปิดร้านรับพิมพ์ 3D
 import { motion, useReducedMotion } from 'framer-motion';
+import AllianceTeaser from '../components/alliance/AllianceTeaser.jsx';
 import { Count, Reveal, Tilt } from '../components/Motion.jsx';
 import { CHANNELS } from '../data/contact.js';
 import './sell.css';
@@ -181,6 +182,8 @@ export default function Sell() {
           ))}</ul>
         </div>
       </section>
+
+      <AllianceTeaser />
 
       <section className="section makers dark" id="plans" data-dark>
         <div className="wrap">

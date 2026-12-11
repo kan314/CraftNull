@@ -23,6 +23,7 @@ import { deliveryOptions } from '../src/lib/shipping.js';
 import { findProvince, kmBetween, provinceByCode, sameDistrict } from '../src/lib/thai.js';
 import { HttpError, json, readJson, text } from './http.js';
 import { SHOP_COLS, shopOut } from './showcase.js';
+import { arriveAt, shipPlan } from '../src/lib/ship-date.js';
 import { shopQueues } from './queues.js';
 
 export async function materialsByShop(db) {
@@ -95,6 +96,10 @@ export async function handleRecommend(db, req, res, url, parts) {
       const pick = (want && ship[want]) || opts[0];
       if (!pick) continue;
       const sameProv = !!(to && from && to.province_code === from.code);
+      // [PROCESS] พร้อมส่ง = รอคิว + เวลาพิมพ์ + เวลาเตรียมงานของร้าน → เลื่อนตามเวลาตัดรอบ / วันหยุด (src/lib/ship-date.js)
+      // [RULE] ร้านซ่อนที่ตั้ง = คิดวันขนส่งแบบข้ามจังหวัดเสมอ (ไม่ให้วันถึงมือบอกใบ้ว่าอยู่จังหวัดเดียวกัน)
+      const { ship: readyAt } = shipPlan({ waitH: queues[r.shop_code]?.wait_h ?? 0, printH: (p.hours || 0) * spec.qty, shop: r });
+      const eta = arriveAt(readyAt, pick.method, r.location_visibility === 'hidden' ? null : sameProv);
       cand.push({
         shop_code: r.shop_code, plan: r.saas_plan, tier: r.quality_tier,
         sameProvince: sameProv, sameDistrict: sameProv && sameDistrict(to.district_name, loc.district_name),
@@ -106,6 +111,7 @@ export async function handleRecommend(db, req, res, url, parts) {
         queue_hours: queues[r.shop_code]?.wait_h ?? 0,
         jobs_done: r.jobs_done, created_at: r._created, boost_active: r._boost_active, boost_credits: r._boost_credits,
         print_total: p.total, shipping: ship, delivery: pick.method, shipping_fee: pick.fee, total: p.total + pick.fee,
+        ready_at: readyAt.toISOString(), eta: eta.toISOString(),
       });
     }
     // [RULE] ไม่ส่งจำนวนเครดิต / วันเปิดร้าน / ยอดงาน ออกไปหน้าเว็บ — ส่งแค่ผลคะแนน

@@ -20,7 +20,7 @@ import AddressFields, { addressOf, sameAddress } from '../components/AddressFiel
 import './checkout.css';
 import './profile.css';
 
-const PROVIDER = { local: 'อีเมล / เบอร์มือถือ', google: 'Google', facebook: 'Facebook', demo: 'บัญชีตัวอย่าง' };
+const PROVIDER = { local: 'อีเมล / เบอร์มือถือ', google: 'Google', line: 'LINE', facebook: 'Facebook (เลิกใช้แล้ว)', demo: 'บัญชีตัวอย่าง' };
 const EMPTY = { name: '', email: '', phone: '' };
 const formOf = p => ({ name: p.name, email: p.email, phone: p.phone, address: addressOf(p.address) });
 

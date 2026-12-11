@@ -50,7 +50,7 @@ export const KINDS = {
   shop: {
     table: 'shop_payments', key: 'payment_code', total: 'amount_thb', open: 'pending', slipFk: 'shop_payment_id',
     owns: (row, user) => Boolean(user.shop_code) && row.shop_code === user.shop_code,
-    closedMsg: 'รายการนี้ชำระเงินแล้ว หรือถูกยกเลิกไปแล้ว', notFound: 'ไม่พบรายการชำระเงินนี้',
+    closedMsg: 'รายการนี้ชำระแล้ว ถูกยกเลิก หรือหมดเวลาแล้ว (ถ้าโอนเงินไปแล้ว ติดต่อแอดมินพร้อมสลิป)', notFound: 'ไม่พบรายการชำระเงินนี้',
     // จ่ายแล้ว → เปิดแพ็กเกจ หรือเพิ่มเงินในกระเป๋าค่าส่ง
     async paid(tx, row, amount, ref) {
       await tx.query(`UPDATE shop_payments SET status = 'paid', paid_amount = $1, paid_at = now(), locked_amount = NULL WHERE id = $2`, [amount, row.id]);
@@ -97,7 +97,9 @@ export async function allocate(db, kind, user, code, force) {
         // คืนเศษสตางค์ของ QR ที่หมดอายุ (ของรายการอื่น) เข้ากองกลาง
         // ของรายการนี้เองยังเก็บไว้ เพื่อบอกหน้าเว็บว่า "หมดอายุแล้ว" และเผื่อโอนไปแล้วจะยังตรวจสลิปได้
         for (const k of Object.values(KINDS)) {
-          await tx.query(`UPDATE ${k.table} SET locked_amount = NULL WHERE locked_amount IS NOT NULL AND qr_expires_at < now()
+          // orders: เก็บยอดเดิมไว้ใน last_locked_amount ก่อนคืนเศษ (ไว้ตรวจเมื่อโอนมาช้า)
+          await tx.query(`UPDATE ${k.table} SET ${k.table === 'orders' ? 'last_locked_amount = locked_amount, ' : ''}locked_amount = NULL
+                           WHERE locked_amount IS NOT NULL AND qr_expires_at < now()
                             AND NOT (${k.table === K.table ? `${k.key} = $1` : 'false'})`, k.table === K.table ? [code] : []);
         }
         const r = await mine(tx, kind, user, code);

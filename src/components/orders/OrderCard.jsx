@@ -4,7 +4,7 @@
  * @access Private (User — ลูกค้าเจ้าของคำสั่งซื้อ)
  * @dependencies src/lib/shops.js, src/components/orders/orders-shared.jsx, src/lib/toast.jsx, src/data/catalog.js, src/components/ShopBits.jsx,
  *               src/components/Icons.jsx, src/components/ArtSVG.jsx, src/components/DocBits.jsx, src/components/orders/ReviewModal.jsx,
- *               src/components/Chrome.jsx
+ *               src/components/Chrome.jsx, src/components/orders/OrderDispute.jsx, src/components/orders/OrderCollab.jsx
  *               API: /api/orders
  */
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
@@ -21,6 +21,8 @@ import ArtSVG from '../ArtSVG.jsx';
 import { DocIcon } from '../DocBits.jsx';
 import { ReviewModal } from './ReviewModal.jsx';
 import { Modal } from '../Chrome.jsx';
+import OrderDispute from './OrderDispute.jsx';
+import OrderCollab from './OrderCollab.jsx';
 
 export function OrderCard({ o, isNew, onAction, busy, onReviewed }) {
   const s = shopOrStub(o.shop_code), at = FLOW.indexOf(o.status), st = STATUS[o.status];
@@ -123,7 +125,9 @@ export function OrderCard({ o, isNew, onAction, busy, onReviewed }) {
               <ImageIcon />ดูรูปชิ้นงานจริงก่อนส่ง ({o.photos || 2} รูป)
             </button>
           )}
-          {moving && <span className="o-auto">ระบบจะยืนยันอัตโนมัติใน 3 วัน</span>}
+          {(moving || o.dispute) && <OrderDispute o={o} onDone={onReviewed} />}
+          {/* Collab: ลูกค้าอนุญาตให้ร้านโชว์งาน แลกโค้ดส่วนลด (server/collab.js) */}
+          {o.collab && <OrderCollab o={o} onDone={onReviewed} />}
           {/* ใบเสร็จ / ใบกำกับภาษี (server/taxdocs.js) — ออกเมื่อระบบยืนยันการชำระเงิน */}
           {o.tax_doc?.status === 'ISSUED' && (
             <a className="btn btn-secondary btn-sm doc-dl" href={`/api/orders/${o.order_id}/tax-doc?print=1`} target="_blank" rel="noopener">
